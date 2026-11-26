@@ -20,6 +20,7 @@ let invitationUpdates: Array<Record<string, unknown>> = [];
 let invitationDeletes: Array<unknown> = [];
 let memberCreates: Array<Record<string, unknown>> = [];
 let pushCalls: Array<{ userId: string; payload: Record<string, unknown> }> = [];
+let pushShouldFail = false;
 let deletedProjectIds: string[] = [];
 
 const prismaDelegates = {
@@ -100,6 +101,7 @@ mock.module("../../infra/prisma/client", () => ({
 mock.module("../push/push.service", () => ({
   pushService: {
     sendToUser: async (userId: string, payload: Record<string, unknown>) => {
+      if (pushShouldFail) throw new AppError("BAD_REQUEST", "Las notificaciones no están configuradas");
       pushCalls.push({ userId, payload });
     },
   },
@@ -133,6 +135,7 @@ describe("ProjectService (NISKY-15, NISKY-16)", () => {
     invitationDeletes = [];
     memberCreates = [];
     pushCalls = [];
+    pushShouldFail = false;
     deletedProjectIds = [];
   });
 
@@ -209,5 +212,18 @@ describe("ProjectService (NISKY-15, NISKY-16)", () => {
 
     await service.cancelInvitation("owner-1", "inv-1");
     expect(invitationDeletes).toHaveLength(2);
+  });
+
+  test("inviteMember and acceptInvitation succeed even when Web Push is unconfigured locally (v1.0.1)", async () => {
+    pushShouldFail = true;
+    foundInvitee = { id: "user-2", email: "u2@example.com", username: "user2", name: "User 2" };
+    await expect(service.inviteMember("owner-1", "proj-1", "@user2")).resolves.toMatchObject({
+      projectId: "proj-1",
+      email: "u2@example.com",
+    });
+
+    foundUserById = { email: "u2@example.com", username: "user2" };
+    existingInvitation = { id: "inv-1", projectId: "proj-1", email: "u2@example.com", status: "PENDING" };
+    await expect(service.acceptInvitation("user-2", "inv-1")).resolves.toEqual({ success: true });
   });
 });

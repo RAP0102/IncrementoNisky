@@ -2,6 +2,14 @@
 
 Todos los cambios relevantes de la evolución incremental hacia el MVP de **IncrementoNisky** se documentan en este archivo siguiendo [Versionado Semántico](https://semver.org/lang/es/).
 
+## [v1.0.1] - 2026-11-26
+
+### Relación con historias de usuario
+- **NISKY-16** (`NISKY-55`, `NISKY-57`): Corrección detectada en pruebas end-to-end en vivo sobre invitaciones sin Web Push configurado en local.
+
+### Corregido
+- [projects.service.ts](apps/backend/src/modules/projects/projects.service.ts): extracción de `sendOptionalPush` en `inviteMember` y `acceptInvitation` para que la ausencia de claves VAPID (`Las notificaciones no están configuradas`) no interrumpa el envío ni la aceptación de invitaciones en entorno local.
+
 ## [v1.0.0] - 2026-11-26
 
 ### Hito MVP — IncrementoNisky

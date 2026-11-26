@@ -15,6 +15,14 @@ function projectDate(value: string | null | undefined) {
   return new Date(value);
 }
 
+async function sendOptionalPush(userId: string, payload: Parameters<typeof pushService.sendToUser>[1]) {
+  try {
+    await pushService.sendToUser(userId, payload);
+  } catch {
+    // Web Push es opcional cuando no hay claves VAPID configuradas en local.
+  }
+}
+
 export class ProjectService {
   private defaultCache = new Map<string, string | null>();
 
@@ -309,7 +317,7 @@ export class ProjectService {
       data: { projectId, invitedById: userId, email: invitee.email },
     });
 
-    await pushService.sendToUser(invitee.id, {
+    await sendOptionalPush(invitee.id, {
       title: "Nueva invitación a proyecto",
       body: `${inviter?.name ?? inviter?.email} te invitó a "${project.name}"`,
       url: "/",
@@ -391,7 +399,7 @@ export class ProjectService {
     ]);
     const project = await prisma.project.findUnique({ where: { id: projectId }, select: { userId: true, name: true } });
     if (project) {
-      await pushService.sendToUser(project.userId, {
+      await sendOptionalPush(project.userId, {
         title: "Invitación aceptada",
         body: `${user.username ? `@${user.username}` : user.email} aceptó tu invitación a "${project.name}"`,
         url: `/projects`,
