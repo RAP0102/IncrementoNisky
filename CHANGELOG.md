@@ -2,6 +2,24 @@
 
 Todos los cambios relevantes de la evolución incremental hacia el MVP de **IncrementoNisky** se documentan en este archivo siguiendo [Versionado Semántico](https://semver.org/lang/es/).
 
+## [v1.0.0] - 2026-11-26
+
+### Hito MVP — IncrementoNisky
+Versión final del MVP local con las **13 historias de usuario** implementadas, verificadas y restringidas al aula virtual **ITLA**.
+
+### Relación con historias de usuario
+- **NISKY-26** (`NISKY-61`, `NISKY-62`, `NISKY-63`): Conexión de aula virtual Moodle exclusiva para **ITLA** (`aulavirtual.itla.edu.do`), validación previa contra la plataforma, cifrado AES-256-GCM de credenciales/token y creación automática del proyecto `ITLA`.
+- **NISKY-27** (`NISKY-64`, `NISKY-65`, `NISKY-66`): Sincronización automática cada 3 horas (`integration.worker.ts`) y manual desde el botón **Sincronizar** en el proyecto `ITLA`, actualización idempotente sin duplicados, conservación de estados `COMPLETED`/`CANCELLED`/archivado, cierre automático de entregas retiradas, prioridad por cercanía y notificaciones.
+- **NISKY-24** (`NISKY-67`, `NISKY-68`, `NISKY-69`): Vista consolidada **Inicio** (`/`) con bloque/evento en curso o próxima actividad, lanzamiento de Pomodoro, lista **Por hacer** (atrasadas, hoy y prioridad `HIGH`/`URGENT` sin fecha), hábitos, capturas rápidas, próximos 2 días y manejo de error con botón **Reintentar**.
+
+### Agregado
+- Botón **Sincronizar** en la cabecera del proyecto ITLA ([ProjectHeader.tsx](apps/frontend/src/features/projects/components/ProjectHeader.tsx) y [page.tsx](apps/frontend/src/app/(app)/projects/[id]/page.tsx)) conectado a `POST /api/v1/integrations/:provider/:id/sync`.
+- Pruebas automatizadas para integración ITLA y vista Inicio en [integration.service.test.ts](apps/backend/src/modules/integrations/integration.service.test.ts), [home.service.test.ts](apps/backend/src/modules/home/home.service.test.ts) y [TodayTasksPanel.test.ts](apps/frontend/src/components/home/TodayTasksPanel.test.ts).
+
+### Corregido / Mejorado
+- [integration.service.ts](apps/backend/src/modules/integrations/integration.service.ts) y [entities.ts](apps/frontend/src/types/entities.ts): expone `projectId` en las cuentas de integración para vincular directamente el proyecto `ITLA`, y registra `completedAt` al completar entregas retiradas de Moodle.
+- [home.service.ts](apps/backend/src/modules/home/home.service.ts) y [TodayTasksPanel.tsx](apps/frontend/src/components/home/TodayTasksPanel.tsx): incluye tanto `HIGH` como `URGENT` sin fecha dentro de la lista **Por hacer** de Inicio.
+
 ## [v0.5.0] - 2026-11-26
 
 ### Relación con historias de usuario

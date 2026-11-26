@@ -225,6 +225,7 @@ export interface NotificationSettings {
 export interface IntegrationAccount {
   id: string;
   provider: IntegrationProvider;
+  projectId?: string | null;
   domain: string;
   username: string | null;
   service: string | null;

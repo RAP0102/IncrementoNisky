@@ -6,6 +6,7 @@ import {
   ChevronDown,
   MoreHorizontal,
   Pencil,
+  RefreshCw,
   Trash2,
 } from "lucide-react";
 import Link from "next/link";
@@ -34,18 +35,24 @@ export function ProjectHeader({
   members,
   canEdit,
   canDelete,
+  canSync = false,
+  syncing = false,
   onBack,
   onEdit,
   onDelete,
+  onSync,
   onSaveDescription,
 }: {
   project: Project;
   members: ProjectMember[];
   canEdit: boolean;
   canDelete: boolean;
+  canSync?: boolean;
+  syncing?: boolean;
   onBack: () => void;
   onEdit: () => void;
   onDelete: () => void;
+  onSync?: () => void;
   onSaveDescription: (description: string) => Promise<void>;
 }) {
   const [moreOpen, setMoreOpen] = useState(false);
@@ -227,6 +234,18 @@ export function ProjectHeader({
         </div>
 
         <div className="flex shrink-0 items-center gap-2">
+          {canSync && onSync && (
+            <button
+              aria-label="Sincronizar asignaciones de ITLA"
+              className="flex h-10 items-center gap-1.5 rounded-md border border-[#dde1e2] bg-white px-3 text-[13px] font-semibold text-[#1e3a5f] shadow-[0_1px_2px_rgba(31,41,51,0.03)] transition-colors hover:border-[#b8c0c4] hover:bg-[#eff1f0] disabled:opacity-60"
+              disabled={syncing}
+              onClick={onSync}
+              type="button"
+            >
+              <RefreshCw className={syncing ? "animate-spin" : ""} size={15} />
+              <span>{syncing ? "Sincronizando..." : "Sincronizar"}</span>
+            </button>
+          )}
           <div className="relative">
             <button
               aria-expanded={moreOpen}

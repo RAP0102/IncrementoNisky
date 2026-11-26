@@ -1,8 +1,10 @@
 "use client";
 
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Suspense, useDeferredValue, useRef, useState } from "react";
 import { useParams, usePathname, useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
+import { getIntegrations, syncIntegration } from "@/features/integrations/api/integrations";
 import { ColorPicker } from "@/components/ui/ColorPicker";
 import { ConfirmModal } from "@/components/ui/ConfirmModal";
 import { FAB } from "@/components/ui/FAB";
@@ -46,8 +48,29 @@ function ProjectDetailPageContent() {
   const projectQuery = useProjectQuery(projectId);
   const summaryQuery = useProjectSummary(projectId);
   const membersQuery = useProjectMembers(projectId);
+  const queryClient = useQueryClient();
+  const integrationsQuery = useQuery({ queryKey: ["integrations"], queryFn: getIntegrations });
   const projectMutations = useProjectMutations();
   const taskMutations = useTaskMutations();
+  const syncMutation = useMutation({
+    mutationFn: (account: { provider: "MOODLE"; id: string }) => syncIntegration(account.provider, account.id),
+    onSuccess: async ({ synced }) => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["tasks"] }),
+        queryClient.invalidateQueries({ queryKey: ["projects", projectId, "summary"] }),
+        queryClient.invalidateQueries({ queryKey: ["integrations"] }),
+        queryClient.invalidateQueries({ queryKey: ["integration-tasks"] }),
+      ]);
+      toast.success(
+        synced !== undefined
+          ? `Sincronización completada (${synced} asignaciones revisadas)`
+          : "Sincronización completada",
+      );
+    },
+    onError: (error) => {
+      toast.error(error instanceof Error ? error.message : "No se pudo sincronizar con ITLA.");
+    },
+  });
 
   const [taskPage, setTaskPage] = useState(1);
   const [taskMode, setTaskMode] = useState<ProjectTaskMode>("ACTIVE");
@@ -212,10 +235,31 @@ function ProjectDetailPageContent() {
     canCreateTasks: true,
     canEditTasks: true,
   };
+  const linkedIntegration = permissions.canEditProject
+    ? (integrationsQuery.data ?? []).find(
+        (account) =>
+          account.enabled &&
+          (account.projectId === project.id || (!account.projectId && project.name.toUpperCase() === "ITLA")),
+      ) ?? null
+    : null;
 
   return (
      <ProjectWorkspaceShell>
-       <ProjectHeader canDelete={permissions.canDeleteProject} canEdit={permissions.canEditProject} members={members} onBack={() => router.push("/projects")} onDelete={() => setConfirmDelete(true)} onEdit={openEditProject} onSaveDescription={saveProjectDescription} project={project} />
+       <ProjectHeader
+         canDelete={permissions.canDeleteProject}
+         canEdit={permissions.canEditProject}
+         canSync={Boolean(linkedIntegration)}
+         members={members}
+         onBack={() => router.push("/projects")}
+         onDelete={() => setConfirmDelete(true)}
+         onEdit={openEditProject}
+         onSaveDescription={saveProjectDescription}
+         onSync={() => {
+           if (linkedIntegration) syncMutation.mutate(linkedIntegration);
+         }}
+         project={project}
+         syncing={syncMutation.isPending}
+       />
        <ProjectSectionNav activeTab={activeTab} onNavigate={(tab) => navigateToTab(tab)} />
 
       <main className="min-h-0 min-w-0 max-w-full flex-1 pb-8 pt-7">

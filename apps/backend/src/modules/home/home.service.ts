@@ -207,7 +207,7 @@ export class HomeService {
         OR: [
           { dueDate: { lt: toUtc(todayStart) } },
           { dueDate: { gte: toUtc(todayStart), lt: toUtc(tomorrow) } },
-          { dueDate: null, priority: "HIGH" },
+          { dueDate: null, priority: { in: ["HIGH", "URGENT"] } },
         ],
       },
       orderBy: [{ priority: "desc" }, { dueDate: "asc" }],

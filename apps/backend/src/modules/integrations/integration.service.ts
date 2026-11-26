@@ -23,6 +23,7 @@ function delegateFor(_provider: StandardIntegrationProvider) {
 
 function accountRow(account: {
   id: string;
+  projectId?: string | null;
   domain: string;
   username: string;
   service?: string;
@@ -35,6 +36,7 @@ function accountRow(account: {
   return {
     id: account.id,
     provider,
+    projectId: account.projectId ?? null,
     domain: account.domain,
     username: account.username,
     service: account.service ?? null,
@@ -232,7 +234,7 @@ export class IntegrationService {
           })
         : [];
       if (stale.length > 0) {
-        await prisma.task.updateMany({ where: { id: { in: stale.map((s) => s.id) } }, data: { status: "COMPLETED" } });
+        await prisma.task.updateMany({ where: { id: { in: stale.map((s) => s.id) } }, data: { status: "COMPLETED", completedAt: now } });
         removed = stale.length;
       }
 

@@ -37,7 +37,9 @@ export function getTodayUrgentTasks(tasks: Task[], limit = 5) {
   const highNoDate = tasks
     .filter(
       (task) =>
-        task.status === "PENDING" && !task.dueDate && task.priority === "HIGH",
+        task.status === "PENDING" &&
+        !task.dueDate &&
+        (task.priority === "HIGH" || task.priority === "URGENT"),
     )
     .sort(byPriority);
   return [...overdue, ...today, ...highNoDate].slice(0, limit);
