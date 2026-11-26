@@ -110,7 +110,7 @@ export class TaskService {
 
   async list(userId: string, query: TaskQueryDto) {
     const page = Math.max(1, Number(query.page) || 1);
-    const limit = Math.min(100, Math.max(1, Number(query.limit) || 20));
+    const limit = Math.min(100, Math.max(1, Number(query.limit) || 50));
     const { skip, take } = getPaginationArgs(page, limit);
     const accessible = await getAccessibleProjectIds(userId);
     const dueFrom = query.dueFrom ? taskDateBoundary(query.dueFrom, false) : undefined;
@@ -134,7 +134,7 @@ export class TaskService {
       ...(query.priority ? { priority: query.priority } : {}),
       ...(query.projectId ? { projectId: query.projectId } : {}),
       ...(query.assigneeId ? { assigneeId: query.assigneeId === "__unassigned__" ? null : query.assigneeId } : {}),
-      ...(query.q ? { AND: [{ OR: [{ title: { contains: query.q } }, { description: { contains: query.q } }] }] } : {}),
+      ...(query.q ? { AND: [{ OR: [{ title: { contains: query.q, mode: "insensitive" as const } }, { description: { contains: query.q, mode: "insensitive" as const } }] }] } : {}),
       ...(dueDate ? { dueDate } : {}),
     };
 

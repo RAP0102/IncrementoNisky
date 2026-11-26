@@ -61,8 +61,12 @@ export function PendingRemindersGate() {
       await mutations.resolve.mutateAsync(action(reminder));
       setResolvedIds((ids) => [...ids, id]);
       setCustomDate("");
-    } catch {
-      toast.error("Ups, no pudimos actualizar el recordatorio. Inténtalo de nuevo.");
+    } catch (error) {
+      const message =
+        error instanceof Error && error.message
+          ? error.message
+          : "Ups, no pudimos actualizar el recordatorio. Inténtalo de nuevo.";
+      toast.error(message);
     } finally {
       setBusy(false);
     }

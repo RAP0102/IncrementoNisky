@@ -545,7 +545,7 @@ model Reminder {
   title            String             @db.VarChar(200)
   body             String?
   triggerAt        DateTime
-  timezone         String             @default("America/Bogota")
+  timezone         String             @default("America/Santo_Domingo")
   repeatType       ReminderRepeatType?
   repeatInterval   Int                @default(1)
   repeatDaysOfWeek Int[]

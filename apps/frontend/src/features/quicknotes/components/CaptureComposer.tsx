@@ -131,8 +131,12 @@ export function CaptureComposer({ initialMode = "TASK", onClose }: CaptureCompos
       setReminderRepeatType("");
       toast.success("¡Recordatorio creado!");
       onClose();
-    } catch {
-      toast.error("Ups, no pudimos crear el recordatorio. Inténtalo de nuevo.");
+    } catch (error) {
+      const message =
+        error instanceof Error && error.message
+          ? error.message
+          : "Ups, no pudimos crear el recordatorio. Inténtalo de nuevo.";
+      toast.error(message);
     }
   };
 
@@ -189,7 +193,7 @@ export function CaptureComposer({ initialMode = "TASK", onClose }: CaptureCompos
         <form id="capture-task-form" className="flex flex-col gap-4 p-4 sm:p-5" onSubmit={(event) => { event.preventDefault(); void saveTask(); }}>
           <label className="block">
             <FieldLabel>TÍTULO DE LA TAREA</FieldLabel>
-            <input autoFocus className="field mt-1.5" onChange={(event) => setTaskTitle(event.target.value)} placeholder="Ej: preparar la presentación" value={taskTitle} />
+            <input autoFocus className="field mt-1.5" maxLength={200} onChange={(event) => setTaskTitle(event.target.value)} placeholder="Ej: preparar la presentación" value={taskTitle} />
           </label>
           <div className="grid gap-3 sm:grid-cols-2">
             <label className="block">
@@ -221,7 +225,7 @@ export function CaptureComposer({ initialMode = "TASK", onClose }: CaptureCompos
             <div className="grid gap-4 rounded-lg border border-outline-variant bg-surface-container-low p-3 sm:grid-cols-[1fr_9rem]">
               <label className="block sm:col-span-2">
                 <FieldLabel>DESCRIPCIÓN</FieldLabel>
-                <textarea className="field mt-1.5 h-auto min-h-24 resize-y py-3" onChange={(event) => setTaskDescription(event.target.value)} placeholder="Añade contexto, enlaces o el resultado esperado" value={taskDescription} />
+                <textarea className="field mt-1.5 h-auto min-h-24 resize-y py-3" maxLength={2000} onChange={(event) => setTaskDescription(event.target.value)} placeholder="Añade contexto, enlaces o el resultado esperado" value={taskDescription} />
               </label>
               <label className="block">
                 <FieldLabel>POMODOROS</FieldLabel>
@@ -266,11 +270,11 @@ export function CaptureComposer({ initialMode = "TASK", onClose }: CaptureCompos
         <form id="capture-reminder-form" className="flex flex-col gap-4 p-4 sm:p-5" onSubmit={(event) => { event.preventDefault(); void saveReminder(); }}>
           <label className="block">
             <FieldLabel>QUÉ RECORDAR</FieldLabel>
-            <input autoFocus className="field mt-1.5" onChange={(event) => setReminderTitle(event.target.value)} placeholder="Ej: llamar al médico" value={reminderTitle} />
+            <input autoFocus className="field mt-1.5" maxLength={200} onChange={(event) => setReminderTitle(event.target.value)} placeholder="Ej: llamar al médico" value={reminderTitle} />
           </label>
           <label className="block">
             <FieldLabel>DETALLE (OPCIONAL)</FieldLabel>
-            <textarea className="field h-auto min-h-20 resize-y py-3" onChange={(event) => setReminderBody(event.target.value)} placeholder="Añade un poco de contexto" value={reminderBody} />
+            <textarea className="field h-auto min-h-20 resize-y py-3" maxLength={500} onChange={(event) => setReminderBody(event.target.value)} placeholder="Añade un poco de contexto" value={reminderBody} />
           </label>
           <div className="grid gap-3 sm:grid-cols-2">
             <label className="block">

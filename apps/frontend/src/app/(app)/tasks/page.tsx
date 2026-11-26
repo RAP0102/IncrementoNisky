@@ -44,6 +44,7 @@ import {
 } from "@/features/tasks/hooks/useTasks";
 import {
   useAccessibleProjects,
+  useProjectMembers,
   useProjectsQuery,
 } from "@/features/projects/hooks/useProjects";
 import { localDateKey } from "@/lib/utils";
@@ -174,6 +175,7 @@ function TasksPageContent() {
   const [selectedProjectId, setSelectedProjectId] = useState<string | null>(
     () => searchParams.get("projectId") ?? initialProjectFilter(),
   );
+  const [assigneeId, setAssigneeId] = useState("");
   const [sort, setSort] = useState<
     "priority" | "dueDate" | "createdAt" | "title"
   >("dueDate");
@@ -200,6 +202,7 @@ function TasksPageContent() {
     priority: priority === "ALL" ? undefined : priority,
     status: taskStatus,
     projectId: selectedProjectId ?? undefined,
+    assigneeId: assigneeId || undefined,
     sort,
     order:
       sort === "dueDate" || sort === "createdAt"
@@ -212,7 +215,7 @@ function TasksPageContent() {
       due: "SET",
       page: view === "list" ? taskPage : 1,
     },
-    { pageSize: view === "list" ? 10 : 1 },
+    { pageSize: view === "list" ? 50 : 1 },
   );
   const backlogQuery = usePaginatedTasksQuery(
     {
@@ -220,7 +223,7 @@ function TasksPageContent() {
       due: "UNSET",
       page: view === "backlog" ? taskPage : 1,
     },
-    { pageSize: view === "backlog" ? 25 : 1 },
+    { pageSize: view === "backlog" ? 50 : 1 },
   );
   const backlogCountQuery = useTaskCountQuery({
     ...commonQuery,
@@ -231,6 +234,7 @@ function TasksPageContent() {
   const mutations = useTaskMutations();
   const projectsQuery = useProjectsQuery();
   const accessibleProjectsQuery = useAccessibleProjects();
+  const projectMembersQuery = useProjectMembers(selectedProjectId);
   const allProjects = useMemo(() => {
     const merged = [...(projectsQuery.data ?? [])];
     for (const project of accessibleProjectsQuery.data ?? []) {
@@ -240,6 +244,28 @@ function TasksPageContent() {
   }, [projectsQuery.data, accessibleProjectsQuery.data]);
   const allTasks = query.data?.data ?? emptyTasks;
   const tasks = allTasks;
+  const assigneeOptions = useMemo(() => {
+    const byId = new Map<string, { id: string; label: string }>();
+    const addMember = (
+      user:
+        | { id: string; email: string; name: string | null; username?: string | null }
+        | null
+        | undefined,
+    ) => {
+      if (!user || byId.has(user.id)) return;
+      const label = user.name?.trim() || (user.username ? `@${user.username}` : user.email);
+      byId.set(user.id, { id: user.id, label });
+    };
+    if (selectedProjectId) {
+      for (const member of projectMembersQuery.data ?? []) addMember(member.user);
+    } else {
+      for (const project of allProjects) {
+        for (const member of project.members ?? []) addMember(member.user);
+      }
+    }
+    for (const task of allTasks) addMember(task.assignee);
+    return Array.from(byId.values()).sort((a, b) => a.label.localeCompare(b.label, "es"));
+  }, [selectedProjectId, projectMembersQuery.data, allProjects, allTasks]);
   const selectedTasks = useMemo(
     () => tasks.filter((task) => selection.selectedIds.has(task.id)),
     [tasks, selection.selectedIds],
@@ -252,6 +278,7 @@ function TasksPageContent() {
     (statusFilter !== "ACTIVE" ? 1 : 0) +
     (priority !== "ALL" ? 1 : 0) +
     (selectedProjectId ? 1 : 0) +
+    (assigneeId ? 1 : 0) +
     (sort !== "dueDate" ? 1 : 0);
   const isBulkMoveNoop = (projectId: string | null) =>
     selectedTasks.length > 0 &&
@@ -345,10 +372,16 @@ function TasksPageContent() {
     setStatusFilter(value);
   };
 
+  const setTaskAssignee = (value: string) => {
+    setTaskPage(1);
+    setAssigneeId(value);
+  };
+
   const clearTaskFilters = () => {
     setTaskStatus("ACTIVE");
     setTaskPriority("ALL");
     selectProject(null);
+    setTaskAssignee("");
     setTaskSort("dueDate");
   };
 
@@ -580,6 +613,9 @@ function TasksPageContent() {
                       <button aria-label="Cerrar filtros" className="fixed inset-0 z-20 hidden cursor-default lg:block" onClick={() => setFiltersOpen(false)} type="button" />
                       <DesktopTaskFilters
                         allProjects={allProjects}
+                        assigneeId={assigneeId}
+                        assigneeOptions={assigneeOptions}
+                        onAssigneeChange={setTaskAssignee}
                         onClear={clearTaskFilters}
                         onClose={() => setFiltersOpen(false)}
                         onPriorityChange={setTaskPriority}
@@ -634,6 +670,25 @@ function TasksPageContent() {
                 {allProjects.map((project) => (
                   <option key={project.id} value={project.id}>
                     {project.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="grid gap-1.5">
+              <span className="font-label-caps text-label-caps text-on-surface-variant">
+                RESPONSABLE
+              </span>
+              <select
+                aria-label="Filtrar por responsable"
+                className="field"
+                onChange={(event) => setTaskAssignee(event.target.value)}
+                value={assigneeId}
+              >
+                <option value="">Todos</option>
+                <option value="__unassigned__">Sin asignar</option>
+                {assigneeOptions.map((member) => (
+                  <option key={member.id} value={member.id}>
+                    {member.label}
                   </option>
                 ))}
               </select>
@@ -862,10 +917,13 @@ function TasksPageContent() {
 function DesktopTaskFilters({
   allProjects,
   selectedProjectId,
+  assigneeId,
+  assigneeOptions,
   statusFilter,
   priority,
   sort,
   onProjectChange,
+  onAssigneeChange,
   onStatusChange,
   onPriorityChange,
   onSortChange,
@@ -874,10 +932,13 @@ function DesktopTaskFilters({
 }: {
   allProjects: Project[];
   selectedProjectId: string | null;
+  assigneeId: string;
+  assigneeOptions: Array<{ id: string; label: string }>;
   statusFilter: "ACTIVE" | "COMPLETED" | "ALL";
   priority: TaskPriority | "ALL";
   sort: "priority" | "dueDate" | "createdAt" | "title";
   onProjectChange: (projectId: string | null) => void;
+  onAssigneeChange: (value: string) => void;
   onStatusChange: (value: "ACTIVE" | "COMPLETED" | "ALL") => void;
   onPriorityChange: (value: TaskPriority | "ALL") => void;
   onSortChange: (value: "priority" | "dueDate" | "createdAt" | "title") => void;
@@ -888,6 +949,7 @@ function DesktopTaskFilters({
     (statusFilter !== "ACTIVE" ? 1 : 0)
     + (priority !== "ALL" ? 1 : 0)
     + (selectedProjectId ? 1 : 0)
+    + (assigneeId ? 1 : 0)
     + (sort !== "dueDate" ? 1 : 0);
 
   return (
@@ -923,6 +985,23 @@ function DesktopTaskFilters({
             {allProjects.map((project) => (
               <option key={project.id} value={project.id}>
                 {project.name}
+              </option>
+            ))}
+          </select>
+        </FilterGroup>
+
+        <FilterGroup label="Responsable">
+          <select
+            aria-label="Filtrar por responsable"
+            className="field h-10 w-full"
+            onChange={(event) => onAssigneeChange(event.target.value)}
+            value={assigneeId}
+          >
+            <option value="">Todos</option>
+            <option value="__unassigned__">Sin asignar</option>
+            {assigneeOptions.map((member) => (
+              <option key={member.id} value={member.id}>
+                {member.label}
               </option>
             ))}
           </select>

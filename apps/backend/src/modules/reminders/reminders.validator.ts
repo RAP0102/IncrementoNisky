@@ -24,7 +24,7 @@ const reminderFieldsSchema = z.object({
   title: z.string("El título es requerido").trim().min(1, "El título es requerido").max(200),
   body: z.string().trim().max(500).optional(),
   triggerAt: triggerAtSchema,
-  timezone: timezoneSchema.default("America/Bogota"),
+  timezone: timezoneSchema.default("America/Santo_Domingo"),
   repeatType: repeatTypeSchema.optional(),
   repeatInterval: z.number().int().min(1).max(365).default(1),
   repeatDaysOfWeek: z.array(z.number().int().min(0).max(6)).max(7).default([]),

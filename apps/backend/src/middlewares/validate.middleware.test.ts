@@ -17,6 +17,6 @@ describe("validateQuery", () => {
       parsedQuery = req.query;
     });
 
-    expect(parsedQuery).toEqual({ page: 2, limit: 20, sort: "priority", order: "desc", due: "ALL" });
+    expect(parsedQuery).toEqual({ page: 2, limit: 50, sort: "priority", order: "desc", due: "ALL" });
   });
 });

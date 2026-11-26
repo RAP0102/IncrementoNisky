@@ -46,6 +46,7 @@ mock.module("../../infra/redis/client", () => ({
   },
   socketPresence: { refreshIntervalMs: 30_000 },
   trackPresence: async () => undefined,
+  isUserInChat: async () => false,
 }));
 
 const prismaDelegates = {

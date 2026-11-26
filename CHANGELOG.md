@@ -2,6 +2,23 @@
 
 Todos los cambios relevantes de la evolución incremental hacia el MVP de **IncrementoNisky** se documentan en este archivo siguiendo [Versionado Semántico](https://semver.org/lang/es/).
 
+## [v0.4.0] - 2026-11-26
+
+### Relación con historias de usuario
+- **NISKY-11** (`NISKY-40`, `NISKY-41`, `NISKY-42`): Creación de tareas personales (título max 200, descripción max 2000, prioridad por defecto `NORMAL`, proyecto `Personal` por defecto y fecha opcional/con hora).
+- **NISKY-12** (`NISKY-43`, `NISKY-44`, `NISKY-45`): Gestión de tareas (completar/reabrir con `completedAt`, editar título/descripción/prioridad/fecha/quitar fecha y progreso de subtareas `completedSubtasks`/`subtaskCount`).
+- **NISKY-13** (`NISKY-46`, `NISKY-47`, `NISKY-48`): Filtrado y paginación uniforme de 50 tareas en 50 (`list`, `backlog`, API y validador), búsqueda insensible a mayúsculas/minúsculas y filtro por responsable (`Sin asignar` o miembro).
+- **NISKY-25** (`NISKY-79`, `NISKY-80`, `NISKY-81`): Recordatorios con validación de fecha futura, repetición `DAILY`/`WEEKLY`/`MONTHLY`, posponer (presets y minutos 1..1440), resolver (`accept`/`snooze`) y zona horaria por defecto `America/Santo_Domingo`.
+
+### Agregado
+- Filtro por responsable (`Todos`, `Sin asignar` y miembros) en escritorio y móvil dentro de [/tasks](apps/frontend/src/app/(app)/tasks/page.tsx).
+- Pruebas automatizadas en [tasks.validator.test.ts](apps/backend/src/modules/tasks/tasks.validator.test.ts), [tasks.service.test.ts](apps/backend/src/modules/tasks/tasks.service.test.ts) y [reminders.service.test.ts](apps/backend/src/modules/reminders/reminders.service.test.ts).
+
+### Corregido / Mejorado
+- [tasks.validator.ts](apps/backend/src/modules/tasks/tasks.validator.ts), [tasks.service.ts](apps/backend/src/modules/tasks/tasks.service.ts), [tasks.ts](apps/frontend/src/features/tasks/api/tasks.ts) y [page.tsx](apps/frontend/src/app/(app)/tasks/page.tsx): paginación uniforme por defecto de 50 tareas en backend y frontend, más búsqueda por texto insensible a mayúsculas/minúsculas.
+- [reminders.validator.ts](apps/backend/src/modules/reminders/reminders.validator.ts) y [schema.prisma](apps/backend/src/infra/prisma/schema.prisma): zona horaria por defecto actualizada a `America/Santo_Domingo`.
+- [CaptureComposer.tsx](apps/frontend/src/features/quicknotes/components/CaptureComposer.tsx), [page.tsx](apps/frontend/src/app/(app)/reminders/page.tsx) y [PendingRemindersGate.tsx](apps/frontend/src/features/reminders/components/PendingRemindersGate.tsx): límites `maxLength` alineados al backend (`200`, `2000`, `500`) y mensajes de error detallados al fallar validación de fecha futura.
+
 ## [v0.3.0] - 2026-11-26
 
 ### Relación con historias de usuario
