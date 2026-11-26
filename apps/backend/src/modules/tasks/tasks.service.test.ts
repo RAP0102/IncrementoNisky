@@ -36,15 +36,20 @@ const taskDelegate = {
   },
 };
 
+let ownedProjects: Array<{ id: string }> = [{ id: "proj-personal" }];
+let memberProjects: Array<{ projectId: string }> = [];
+let projectOwnerCheckResult: Record<string, unknown> | null = { id: "proj-personal", userId: "user-1", name: "Personal", isDefault: true };
+let projectMemberCheckResult: Record<string, unknown> | null = null;
+
 const projectDelegate = {
-  findMany: async () => [{ id: "proj-personal" }],
-  findFirst: async () => ({ id: "proj-personal", userId: "user-1", name: "Personal", isDefault: true }),
+  findMany: async () => ownedProjects,
+  findFirst: async () => projectOwnerCheckResult,
   findUnique: async () => ({ userId: "user-1" }),
 };
 
 const projectMemberDelegate = {
-  findMany: async () => [],
-  findUnique: async () => null,
+  findMany: async () => memberProjects,
+  findUnique: async () => projectMemberCheckResult,
 };
 
 mock.module("../../infra/prisma/client", () => ({
@@ -160,5 +165,95 @@ describe("TaskService (NISKY-11, NISKY-12, NISKY-13)", () => {
         ],
       },
     ]);
+  });
+});
+
+describe("TaskService assignee & collaboration (NISKY-17)", () => {
+  const service = new TaskService();
+
+  beforeEach(() => {
+    lastCreateArgs = null;
+    lastUpdateArgs = null;
+    findUniqueResult = null;
+    ownedProjects = [{ id: "proj-personal" }];
+    memberProjects = [];
+    projectOwnerCheckResult = { id: "proj-personal", userId: "user-1", name: "Personal", isDefault: true };
+    projectMemberCheckResult = null;
+  });
+
+  test("create leaves task unassigned by default and rejects non-member assignee", async () => {
+    await service.create("user-1", { title: "Sin responsable" });
+    expect((lastCreateArgs?.data as Record<string, unknown>).assigneeId).toBeNull();
+
+    projectOwnerCheckResult = null;
+    projectMemberCheckResult = null;
+    // Creator is owner for role check, wait: getUserRoleInProject uses project.findFirst + projectMember.findUnique
+    // To verify non-member assignee rejection cleanly, let creator be a MEMBER and assignee be absent
+    let firstCall = true;
+    const origFindUnique = projectMemberDelegate.findUnique;
+    projectMemberDelegate.findUnique = async () => {
+      if (firstCall) {
+        firstCall = false;
+        return { role: "MEMBER" };
+      }
+      return null;
+    };
+
+    try {
+      await expect(
+        service.create("user-1", {
+          title: "Con ajeno",
+          projectId: "proj-shared",
+          assigneeId: "outsider-1",
+        }),
+      ).rejects.toThrow("El asignado debe ser miembro del proyecto");
+    } finally {
+      projectMemberDelegate.findUnique = origFindUnique;
+    }
+  });
+
+  test("update clears assignee when moving task to a project where assignee does not participate and lets members edit", async () => {
+    ownedProjects = [];
+    memberProjects = [{ projectId: "proj-target" }, { projectId: "proj-shared" }];
+    findUniqueResult = {
+      id: "task-shared",
+      userId: "owner-1",
+      projectId: "proj-shared",
+      title: "Tarea compartida",
+      status: "PENDING",
+      priority: "NORMAL",
+      dueDate: null,
+      assigneeId: "member-old",
+      recurrenceType: null,
+      recurrenceInterval: 1,
+      recurrenceDaysOfWeek: [],
+      recurrenceDayOfMonth: null,
+      recurrenceEndsAt: null,
+      recurrenceParentId: null,
+      subtasks: [],
+    };
+    projectOwnerCheckResult = null;
+    // Allow getUserRoleInProject on target project for editor ("member-2") while rejecting "member-old"
+    const origFindUnique = projectMemberDelegate.findUnique;
+    projectMemberDelegate.findUnique = async () => null;
+    // First check is for existing.assigneeId ("member-old") -> null; second check is getUserRoleInProject(userId, data.projectId) -> MEMBER
+    let calls = 0;
+    projectMemberDelegate.findUnique = async () => {
+      calls += 1;
+      return calls === 1 ? null : { role: "MEMBER" };
+    };
+
+    try {
+      await service.update("member-2", "task-shared", {
+        projectId: "proj-target",
+        status: "IN_PROGRESS",
+      });
+      const updateData = lastUpdateArgs?.data as Record<string, unknown>;
+      expect(updateData.projectId).toBe("proj-target");
+      expect(updateData.assigneeId).toBeNull();
+      expect(updateData.status).toBe("IN_PROGRESS");
+    } finally {
+      projectMemberDelegate.findUnique = origFindUnique;
+    }
   });
 });

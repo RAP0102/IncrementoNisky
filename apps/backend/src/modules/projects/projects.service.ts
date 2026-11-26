@@ -110,6 +110,11 @@ export class ProjectService {
   async create(userId: string, data: CreateProjectDto) {
     const count = await prisma.project.count({ where: { userId } });
     if (count >= 20) throw new AppError("BAD_REQUEST", "Has alcanzado el límite de proyectos");
+    const duplicate = await prisma.project.findFirst({
+      where: { userId, name: { equals: data.name, mode: "insensitive" } },
+      select: { id: true },
+    });
+    if (duplicate) throw new AppError("CONFLICT", "Ya tienes un proyecto con ese nombre");
     const project = await prisma.project.create({
       data: {
         userId,
@@ -132,6 +137,13 @@ export class ProjectService {
     if (!project) throw new AppError("NOT_FOUND", "Proyecto no encontrado");
     if (project.isDefault && data.name !== undefined && data.name !== project.name) {
       throw new AppError("FORBIDDEN", "El proyecto por defecto no se puede renombrar");
+    }
+    if (data.name !== undefined && data.name.toLowerCase() !== project.name.toLowerCase()) {
+      const duplicate = await prisma.project.findFirst({
+        where: { userId: project.userId, id: { not: id }, name: { equals: data.name, mode: "insensitive" } },
+        select: { id: true },
+      });
+      if (duplicate) throw new AppError("CONFLICT", "Ya tienes un proyecto con ese nombre");
     }
     const updated = await prisma.project.update({
       where: { id },
@@ -170,6 +182,7 @@ export class ProjectService {
     if (!fallback) throw new AppError("CONFLICT", "No existe un proyecto por defecto");
     await prisma.$transaction([
       prisma.task.updateMany({ where: { userId, projectId: id }, data: { projectId: fallback.id } }),
+      prisma.task.updateMany({ where: { projectId: id, userId: { not: userId } }, data: { projectId: null } }),
       prisma.timeBlock.updateMany({ where: { userId, projectId: id }, data: { projectId: null } }),
       prisma.projectInvitation.deleteMany({ where: { projectId: id } }),
       prisma.projectMember.deleteMany({ where: { projectId: id } }),
@@ -272,10 +285,7 @@ export class ProjectService {
       : { username: identifier.replace(/^@/, "").toLowerCase() };
     const invitee = await prisma.user.findUnique({ where: lookup, select: { id: true, name: true, email: true, username: true } });
     if (!invitee) {
-      throw new AppError(
-        "NOT_FOUND",
-        looksLikeEmail ? "El usuario no existe en Nisky" : "Ese usuario no existe en Nisky",
-      );
+      throw new AppError("NOT_FOUND", "El usuario no existe en Nisky");
     }
     if (invitee.id === userId) throw new AppError("BAD_REQUEST", "No puedes invitarte a ti mismo");
 

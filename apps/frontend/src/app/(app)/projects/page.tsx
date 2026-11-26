@@ -8,7 +8,12 @@ import { FAB } from "@/components/ui/FAB";
 import { AvatarStack } from "@/components/ui/Avatar";
 import { ColorPicker } from "@/components/ui/ColorPicker";
 import { useAuth } from "@/context/AuthProvider";
-import { useAccessibleProjects, useProjectMutations } from "@/features/projects/hooks/useProjects";
+import {
+  useAccessibleProjects,
+  useInvitationMutations,
+  usePendingInvitations,
+  useProjectMutations,
+} from "@/features/projects/hooks/useProjects";
 import {
   Dialog,
   DialogClose,
@@ -29,12 +34,15 @@ const PROJECT_FILTERS: Array<{ value: ProjectFilter; label: string }> = [
 export default function ProjectsPage() {
   const { user } = useAuth();
   const accessibleQuery = useAccessibleProjects();
+  const pendingInvitationsQuery = usePendingInvitations();
+  const invitationMutations = useInvitationMutations();
   const projectMutations = useProjectMutations();
   const [createOpen, setCreateOpen] = useState(false);
   const [search, setSearch] = useState("");
   const [projectFilter, setProjectFilter] = useState<ProjectFilter>("ALL");
 
   const projects = accessibleQuery.data ?? [];
+  const pendingInvitations = pendingInvitationsQuery.data ?? [];
   const query = search.trim().toLowerCase();
   const searchFiltered = query
     ? projects.filter((project) => `${project.name} ${project.description ?? ""}`.toLowerCase().includes(query))
@@ -156,6 +164,64 @@ export default function ProjectsPage() {
         </div>
 
         <div className="min-h-0 flex-1 space-y-section-gap overflow-x-hidden overflow-y-auto p-container-padding">
+          {pendingInvitations.length > 0 && (
+            <section aria-label="Invitaciones pendientes" className="rounded-lg border border-primary/25 bg-surface p-section-gap">
+              <div className="mb-3 flex items-center justify-between gap-2">
+                <div>
+                  <p className="font-label-caps text-label-caps text-primary">INVITACIONES PENDIENTES</p>
+                  <h2 className="mt-0.5 font-headline-xs text-headline-xs text-on-surface">
+                    Te invitaron a colaborar ({pendingInvitations.length})
+                  </h2>
+                </div>
+              </div>
+              <div className="divide-y divide-outline-variant">
+                {pendingInvitations.map((invitation) => (
+                  <div className="flex flex-wrap items-center gap-3 py-2.5 first:pt-0 last:pb-0" key={invitation.id}>
+                    <span aria-hidden="true" className="h-3 w-3 shrink-0 rounded-full" style={{ backgroundColor: invitation.project.color }} />
+                    <div className="min-w-0 flex-1 basis-48">
+                      <p className="truncate font-body-sm text-body-sm font-medium text-on-surface">{invitation.project.name}</p>
+                      <p className="truncate font-data-mono text-data-mono text-xs text-on-surface-variant">
+                        Invitado por {invitation.invitedBy.name ?? invitation.invitedBy.email}
+                        {invitation.invitedBy.username ? ` (@${invitation.invitedBy.username})` : ""}
+                      </p>
+                    </div>
+                    <div className="flex shrink-0 items-center gap-2">
+                      <button
+                        className="inline-flex min-h-9 items-center gap-1.5 rounded-md bg-primary px-3 py-1.5 font-body-sm text-body-sm text-on-primary hover:bg-primary-container hover:text-on-primary-container disabled:opacity-50"
+                        disabled={invitationMutations.accept.isPending || invitationMutations.decline.isPending}
+                        onClick={() => {
+                          void invitationMutations.accept
+                            .mutateAsync(invitation.id)
+                            .then(() => toast.success("¡Invitación aceptada!"))
+                            .catch((error) =>
+                              toast.error((error as { message?: string })?.message ?? "No pudimos aceptar la invitación."),
+                            );
+                        }}
+                        type="button"
+                      >
+                        <Check size={14} /> Aceptar
+                      </button>
+                      <button
+                        className="inline-flex min-h-9 items-center gap-1.5 rounded-md border border-outline-variant px-3 py-1.5 font-body-sm text-body-sm text-on-surface-variant hover:border-error/50 hover:bg-error-container hover:text-error disabled:opacity-50"
+                        disabled={invitationMutations.accept.isPending || invitationMutations.decline.isPending}
+                        onClick={() => {
+                          void invitationMutations.decline
+                            .mutateAsync(invitation.id)
+                            .then(() => toast.success("Invitación rechazada"))
+                            .catch((error) =>
+                              toast.error((error as { message?: string })?.message ?? "No pudimos rechazar la invitación."),
+                            );
+                        }}
+                        type="button"
+                      >
+                        <X size={14} /> Rechazar
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </section>
+          )}
           {accessibleQuery.isLoading ? (
             <p className="py-10 text-center font-body-sm text-body-sm text-on-surface-variant">Cargando proyectos...</p>
           ) : projects.length === 0 ? (

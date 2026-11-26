@@ -227,6 +227,7 @@ export function MembersPanel({ project }: { project: Project }) {
                 <input
                   aria-label="Email o @usuario del nuevo miembro"
                   className="field h-9 w-full pl-8"
+                  maxLength={120}
                   onChange={(event) => setEmail(event.target.value)}
                   onKeyDown={(event) => {
                     if (event.key === "Enter") void invite();
@@ -268,7 +269,7 @@ export function MembersPanel({ project }: { project: Project }) {
           loading={leaveMutation.isPending}
           message={
             <>
-              ¿Salirte de <strong>{project.name}</strong>? Perderás el acceso al proyecto y a sus tareas y comentarios. El dueño podrá volver a invitarte en cualquier momento.
+              ¿Salirte de <strong>{project.name}</strong>? Perderás el acceso al proyecto y a sus tareas. El dueño podrá volver a invitarte en cualquier momento.
             </>
           }
           onClose={() => setConfirmLeave(false)}
@@ -284,7 +285,7 @@ export function MembersPanel({ project }: { project: Project }) {
           loading={mutations.remove.isPending}
           message={
             <>
-              ¿Eliminar a <strong>{removeTarget.user.name ?? removeTarget.user.email}</strong> de <strong>{project.name}</strong>? Perderá el acceso al proyecto y a sus tareas y comentarios. Podrás volver a invitarlo en cualquier momento.
+              ¿Eliminar a <strong>{removeTarget.user.name ?? removeTarget.user.email}</strong> de <strong>{project.name}</strong>? Perderá el acceso al proyecto y a sus tareas. Podrás volver a invitarlo en cualquier momento.
             </>
           }
           onClose={() => setConfirmRemoveId(null)}

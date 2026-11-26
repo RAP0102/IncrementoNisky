@@ -2,6 +2,22 @@
 
 Todos los cambios relevantes de la evolución incremental hacia el MVP de **IncrementoNisky** se documentan en este archivo siguiendo [Versionado Semántico](https://semver.org/lang/es/).
 
+## [v0.5.0] - 2026-11-26
+
+### Relación con historias de usuario
+- **NISKY-15** (`NISKY-52`, `NISKY-53`, `NISKY-54`): Crear y editar proyectos con nombre único (máx. 100 caracteres), límite de 20 proyectos, protección del proyecto `Personal` y migración de tareas/agenda al eliminar.
+- **NISKY-16** (`NISKY-55`, `NISKY-56`, `NISKY-57`): Invitar colaboradores por correo o `@usuario`, validaciones de usuario inexistente/autoinvitación/miembro/duplicado, notificaciones al invitar/aceptar, cancelación pendiente y sección de invitaciones visibles en `/projects`.
+- **NISKY-17** (`NISKY-58`, `NISKY-59`, `NISKY-60`): Asignación de responsable restringida a miembros/propietario del proyecto, tareas `"Sin asignar"` por defecto, limpieza automática de responsable al mover a un proyecto externo, acceso colaborativo entre miembros y paginación uniforme de 50 tareas en `/projects/[id]?tab=tasks`.
+
+### Agregado
+- Sección **Invitaciones pendientes** directamente en [/projects](apps/frontend/src/app/(app)/projects/page.tsx) para aceptar o rechazar invitaciones desde la pantalla de Proyectos.
+- Pruebas automatizadas en [projects.service.test.ts](apps/backend/src/modules/projects/projects.service.test.ts) y ampliación de [tasks.service.test.ts](apps/backend/src/modules/tasks/tasks.service.test.ts).
+
+### Corregido / Mejorado
+- [projects.service.ts](apps/backend/src/modules/projects/projects.service.ts): validación explícita de nombre de proyecto duplicado (`409 CONFLICT`), mensaje uniforme `"El usuario no existe en Nisky"` en correo y `@usuario`, y desvinculación explícita de tareas de colaboradores al eliminar un proyecto.
+- [page.tsx](apps/frontend/src/app/(app)/projects/[id]/page.tsx): advertencia explícita sobre tareas y bloques de Agenda al eliminar un proyecto, visualización de `error.message` al guardar cambios y `pageSize: 50` en la pestaña de tareas.
+- [MembersPanel.tsx](apps/frontend/src/features/projects/components/MembersPanel.tsx): `maxLength={120}` en el campo de invitación y textos actualizados al alcance MVP.
+
 ## [v0.4.0] - 2026-11-26
 
 ### Relación con historias de usuario
