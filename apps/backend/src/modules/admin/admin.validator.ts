@@ -12,7 +12,7 @@ export const adminUserIdParamsSchema = z.object({
 
 export const adminUsersQuerySchema = z.object({
   page: z.coerce.number().int().min(1).default(1),
-  limit: z.coerce.number().int().min(1).max(100).default(20),
+  limit: z.coerce.number().int().min(1).max(100).default(10),
   q: z.string().trim().max(100).optional(),
   role: z.enum(["ADMIN", "USER"]).optional(),
   isActive: z.string().trim().optional().transform((value) => (value === undefined ? undefined : value === "true" ? true : value === "false" ? false : undefined)),

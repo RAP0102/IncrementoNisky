@@ -8,12 +8,19 @@ import type { AdminUsersQueryDto, CreateAdminUserDto, UpdateAdminUserDto, Update
 export class AdminService {
   async listUsers(query: AdminUsersQueryDto) {
     const page = Math.max(1, Number(query.page) || 1);
-    const limit = Math.min(100, Math.max(1, Number(query.limit) || 20));
+    const limit = Math.min(100, Math.max(1, Number(query.limit) || 10));
     const { skip, take } = getPaginationArgs(page, limit);
     const where = {
       ...(query.role ? { role: query.role } : {}),
       ...(query.isActive === undefined ? {} : { isActive: query.isActive }),
-      ...(query.q ? { OR: [{ name: { contains: query.q } }, { email: { contains: query.q } }] } : {}),
+      ...(query.q
+        ? {
+            OR: [
+              { name: { contains: query.q, mode: "insensitive" as const } },
+              { email: { contains: query.q, mode: "insensitive" as const } },
+            ],
+          }
+        : {}),
     };
     const orderBy = { [query.sort]: query.order };
 
@@ -33,14 +40,21 @@ export class AdminService {
   async createUser(data: CreateAdminUserDto) {
     const existing = await prisma.user.findUnique({ where: { email: data.email }, select: { id: true } });
     if (existing) throw new AppError("CONFLICT", "El correo ya está registrado");
-    return prisma.user.create({
-      data: {
-        email: data.email,
-        name: data.name,
-        passwordHash: await bcrypt.hash(data.password, 12),
-        role: data.role,
-      },
-      select: { id: true, email: true, name: true, role: true, isActive: true, lastLoginAt: true, createdAt: true },
+    const passwordHash = await bcrypt.hash(data.password, 12);
+    return prisma.$transaction(async (tx) => {
+      const created = await tx.user.create({
+        data: {
+          email: data.email,
+          name: data.name,
+          passwordHash,
+          role: data.role,
+        },
+        select: { id: true, email: true, name: true, role: true, isActive: true, lastLoginAt: true, createdAt: true },
+      });
+      await tx.project.create({
+        data: { userId: created.id, name: "Personal", isDefault: true },
+      });
+      return created;
     });
   }
 

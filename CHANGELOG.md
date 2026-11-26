@@ -2,6 +2,20 @@
 
 Todos los cambios relevantes de la evolución incremental hacia el MVP de **IncrementoNisky** se documentan en este archivo siguiendo [Versionado Semántico](https://semver.org/lang/es/).
 
+## [v0.3.0] - 2026-11-26
+
+### Relación con historias de usuario
+- **NISKY-8** (`NISKY-31`, `NISKY-32`, `NISKY-33`): Registro con correo, contraseña y creación de proyecto `Personal`.
+- **NISKY-9** (`NISKY-34`, `NISKY-35`, `NISKY-36`): Inicio de sesión con correo o `@usuario`, rate limit, cuenta deshabilitada y sesiones de 7 días.
+- **NISKY-10** (`NISKY-37`, `NISKY-38`, `NISKY-39`): Administración de usuarios paginada (10 en 10), protecciones de administrador y control de acceso `403`.
+
+### Agregado
+- Pruebas automatizadas de seguridad y control de acceso en [auth.security.test.ts](apps/backend/src/modules/auth/auth.security.test.ts), [auth.validator.test.ts](apps/backend/src/modules/auth/auth.validator.test.ts) y [admin.access.test.ts](apps/backend/src/modules/admin/admin.access.test.ts).
+
+### Corregido / Mejorado
+- [auth.service.ts](apps/backend/src/modules/auth/auth.service.ts) y [auth.validator.ts](apps/backend/src/modules/auth/auth.validator.ts): validación explícita de `username` duplicado en registro (`409 CONFLICT`), normalización de `@` opcional en registro y retorno uniforme de `"Credenciales inválidas"` en `login`.
+- [admin.service.ts](apps/backend/src/modules/admin/admin.service.ts) y [admin.validator.ts](apps/backend/src/modules/admin/admin.validator.ts): búsqueda de usuarios insensible a mayúsculas/minúsculas, paginación por defecto de 10 en 10 y creación automática del proyecto `Personal` al crear usuarios desde Administración.
+
 ## [v0.2.0] - 2026-11-26
 
 ### Relación con historias de usuario

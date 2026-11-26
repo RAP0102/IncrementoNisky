@@ -13,7 +13,7 @@ export const loginSchema = z.object({
     .trim()
     .min(1, "El correo o nombre de usuario es requerido")
     .max(120, "El identificador es demasiado largo"),
-  password: z.string("La contraseña es requerida").min(8, "La contraseña debe tener al menos 8 caracteres"),
+  password: z.string("La contraseña es requerida").min(1, "La contraseña es requerida"),
 });
 
 export const registerSchema = z.object({
@@ -22,6 +22,7 @@ export const registerSchema = z.object({
     .string()
     .trim()
     .max(30, "El nombre de usuario debe tener máximo 30 caracteres")
+    .transform((value) => (value.startsWith("@") ? value.slice(1) : value))
     .refine((value) => value === "" || isValidUsername(value), {
       message: "Solo letras, números y _ (3-30 caracteres), y no puede estar reservado",
     })

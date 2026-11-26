@@ -93,6 +93,10 @@ export class AuthService {
   async register(data: RegisterDto, metadata: RequestMetadata) {
     const existing = await prisma.user.findUnique({ where: { email: data.email } });
     if (existing) throw new AppError("CONFLICT", "El correo ya está registrado");
+    if (data.username) {
+      const existingUsername = await prisma.user.findUnique({ where: { username: data.username }, select: { id: true } });
+      if (existingUsername) throw new AppError("CONFLICT", "Ese nombre de usuario ya está en uso");
+    }
 
     const user = await prisma.$transaction(async (tx) => {
       const created = await tx.user.create({
