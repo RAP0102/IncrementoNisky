@@ -1,5 +1,5 @@
 import { api } from "@/lib/api";
-import type { IntegrationAccount, IntegrationProvider, Task, UasdSyncJob } from "@/types/entities";
+import type { IntegrationAccount, IntegrationProvider, Task } from "@/types/entities";
 
 export async function getIntegrations() {
   const { data } = await api.get<{ data: IntegrationAccount[] }>("/integrations");
@@ -14,19 +14,12 @@ export type ConnectIntegrationPayload = {
 };
 
 export async function connectIntegration(provider: IntegrationProvider, payload: ConnectIntegrationPayload) {
-  const { data } = await api.post<{ data: IntegrationAccount & { synced?: number; job?: UasdSyncJob } }>(`/integrations/${provider}`, payload, {
-    timeout: provider === "UASD" ? 90_000 : undefined,
-  });
+  const { data } = await api.post<{ data: IntegrationAccount & { synced?: number } }>(`/integrations/${provider}`, payload);
   return data.data;
 }
 
 export async function syncIntegration(provider: IntegrationProvider, id: string) {
-  const { data } = await api.post<{ data: { synced?: number; job?: UasdSyncJob } }>(`/integrations/${provider}/${id}/sync`);
-  return data.data;
-}
-
-export async function getUasdSyncStatus(id: string) {
-  const { data } = await api.get<{ data: UasdSyncJob }>(`/integrations/UASD/jobs/${id}`);
+  const { data } = await api.post<{ data: { synced?: number } }>(`/integrations/${provider}/${id}/sync`);
   return data.data;
 }
 

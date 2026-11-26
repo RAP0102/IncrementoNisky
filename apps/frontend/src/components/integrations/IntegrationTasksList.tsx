@@ -8,8 +8,6 @@ import type { IntegrationProvider, Task, TaskSource } from "@/types/entities";
 
 const PROVIDER_LABEL: Record<IntegrationProvider, string> = {
   MOODLE: "Moodle",
-  CANVAS: "Canvas",
-  UASD: "UASD",
 };
 
 const KIND_LABEL: Record<string, string> = {
@@ -17,11 +15,6 @@ const KIND_LABEL: Record<string, string> = {
   quiz: "Cuestionario",
   forum: "Foro",
   resource: "Recurso",
-  discussion_topic: "Discusión",
-  page: "Página",
-  ungraded_quiz: "Cuestionario",
-  todo: "Por hacer",
-  gradient_assignment: "Entrega",
 };
 
 function courseFromDescription(description: string | null) {
@@ -111,8 +104,6 @@ export function IntegrationTasksList() {
 function kindFromSourceRef(source: TaskSource, sourceRef: string | null): string {
   if (!sourceRef) return "task";
   const segments = sourceRef.split(":");
-  if (source === "CANVAS") return segments[2] ?? "todo";
   if (source === "MOODLE") return segments[4] ?? segments[1] ?? "task";
-  if (source === "UASD") return segments[4] ?? "task";
   return "task";
 }

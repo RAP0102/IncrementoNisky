@@ -14,8 +14,7 @@
     "db:report-recurrence": "bun scripts/report-recurrence-data.ts",
     "db:studio": "bunx prisma studio",
     "test": "bun test",
-    "typecheck": "tsc --noEmit",
-    "worker:uasd": "bun scripts/uasd_worker.ts"
+    "typecheck": "tsc --noEmit"
   },
   "prisma": {
     "seed": "bun src/infra/prisma/seed.ts"

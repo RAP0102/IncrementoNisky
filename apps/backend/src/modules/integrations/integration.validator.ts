@@ -1,19 +1,19 @@
 import { z } from "zod";
+import { ITLA_UNIVERSITY, hostOf } from "./university-catalog";
 
-const domainSchema = z.string().trim().min(1).max(255).refine((value) => {
-  try {
-    const url = new URL(value);
-    return url.protocol === "https:" || url.protocol === "http:";
-  } catch {
-    return false;
-  }
-}, "El dominio debe ser una URL válida (ej: https://canvas.instancia.edu.do)");
+const domainSchema = z
+  .string()
+  .trim()
+  .min(1)
+  .max(255)
+  .default(ITLA_UNIVERSITY.domain)
+  .refine((value) => hostOf(value).toLowerCase() === hostOf(ITLA_UNIVERSITY.domain), {
+    message: "Solo se admite el aula virtual de ITLA (aulavirtual.itla.edu.do)",
+  });
 
-export const providerParamSchema = z.object({ provider: z.enum(["MOODLE", "CANVAS"]) });
-export const uasdProviderParamSchema = z.object({ provider: z.literal("UASD") });
+export const providerParamSchema = z.object({ provider: z.enum(["MOODLE"]) });
 export const idParamSchema = z.object({ id: z.uuid("El identificador no es válido") });
 export const providerIdParamSchema = providerParamSchema.extend({ id: idParamSchema.shape.id });
-export const uasdIdParamSchema = uasdProviderParamSchema.extend({ id: idParamSchema.shape.id });
 
 export const connectMoodleSchema = z.object({
   domain: domainSchema,
@@ -27,30 +27,18 @@ export const connectMoodleSchema = z.object({
   }
 });
 
-export const connectCanvasSchema = z.object({
-  domain: domainSchema,
-  token: z.string().min(10).max(500),
-});
-
-export const connectUasdSchema = z.object({
-  username: z.string().trim().min(1).max(100),
-  password: z.string().min(1).max(200),
-});
-
 export const integrationTaskQuerySchema = z.object({
-  source: z.enum(["MOODLE", "CANVAS", "UASD"]).optional(),
+  source: z.enum(["MOODLE"]).optional(),
   status: z.enum(["pending", "overdue", "all"]).default("pending"),
   limit: z.coerce.number().int().min(1).max(100).default(50),
 });
 
 export const integrationEnabledSchema = z.object({ enabled: z.boolean() });
 
-export function connectSchemaFor(providerValue: string) {
-  return providerValue === "CANVAS" ? connectCanvasSchema : connectMoodleSchema;
+export function connectSchemaFor(_providerValue: string) {
+  return connectMoodleSchema;
 }
 
 export type ProviderParamDto = z.infer<typeof providerParamSchema>;
 export type ConnectMoodleDto = z.infer<typeof connectMoodleSchema>;
-export type ConnectCanvasDto = z.infer<typeof connectCanvasSchema>;
-export type ConnectUasdDto = z.infer<typeof connectUasdSchema>;
 export type IntegrationTaskQueryDto = z.infer<typeof integrationTaskQuerySchema>;

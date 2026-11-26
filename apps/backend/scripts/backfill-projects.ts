@@ -48,10 +48,7 @@ async function main() {
     const personal = await personalProjectFor(user.id);
     projects += 1;
 
-    const [moodleAccounts, canvasAccounts] = await Promise.all([
-      prisma.moodleAccount.findMany({ where: { userId: user.id } }),
-      prisma.canvasAccount.findMany({ where: { userId: user.id } }),
-    ]);
+    const moodleAccounts = await prisma.moodleAccount.findMany({ where: { userId: user.id } });
 
     for (const account of moodleAccounts) {
       const prefix = `moodle:${account.id}:`;
@@ -61,20 +58,6 @@ async function main() {
         prisma.moodleAccount.update({ where: { id: account.id }, data: { projectId: project.id } }),
         prisma.task.updateMany({
           where: { userId: user.id, source: "MOODLE", sourceRef: { startsWith: prefix } },
-          data: { projectId: project.id },
-        }),
-      ]);
-      tasksAssigned += result[1].count;
-    }
-
-    for (const account of canvasAccounts) {
-      const prefix = `canvas:${account.id}:`;
-      const project = await universityProjectFor(account);
-      projects += 1;
-      const result = await prisma.$transaction([
-        prisma.canvasAccount.update({ where: { id: account.id }, data: { projectId: project.id } }),
-        prisma.task.updateMany({
-          where: { userId: user.id, source: "CANVAS", sourceRef: { startsWith: prefix } },
           data: { projectId: project.id },
         }),
       ]);

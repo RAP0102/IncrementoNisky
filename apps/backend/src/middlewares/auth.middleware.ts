@@ -1,8 +1,6 @@
 import type { NextFunction, Request, Response } from "express";
 import jwt, { type JwtPayload } from "jsonwebtoken";
 import { AppError } from "../utils/errors/handler";
-import { patService } from "../modules/auth/pat.service";
-import { OAuthError, oauthService } from "../modules/oauth/oauth.service";
 
 type UserRole = "ADMIN" | "USER";
 
@@ -11,7 +9,7 @@ declare global {
     interface Request {
       user?: { id: string; email: string; role: UserRole };
       sessionId?: string;
-      auth?: { type: "pat" | "jwt" | "oauth"; scopes: string[]; issuer?: string; audience?: string[]; resource?: string };
+      auth?: { type: "jwt"; scopes: string[] };
     }
   }
 }
@@ -26,16 +24,6 @@ async function decodeAccessToken(req: Request) {
   const header = req.headers.authorization;
   if (!header?.startsWith("Bearer ")) throw new AppError("UNAUTHORIZED", "Acceso denegado");
   const token = header.slice("Bearer ".length).trim();
-
-  if (token.startsWith("nisky_pat_")) {
-    const user = await patService.verify(token);
-    return { user: { id: user.id, email: user.email, role: user.role }, auth: { type: "pat" as const, scopes: ["*"] } };
-  }
-
-  if (oauthService.isAccessToken(token)) {
-    const result = await oauthService.verifyAccessToken(token);
-    return { user: { id: result.user.id, email: result.user.email, role: result.user.role }, auth: { type: "oauth" as const, scopes: result.scopes, issuer: result.issuer, audience: result.audience, resource: result.resource } };
-  }
 
   const secret = process.env.JWT_ACCESS_SECRET;
   if (!secret) throw new AppError("INTERNAL", "JWT_ACCESS_SECRET no está configurado");
@@ -58,8 +46,6 @@ export async function requireAuth(req: Request, _res: Response, next: NextFuncti
       next(new AppError("UNAUTHORIZED", "Su sesión expiró"));
     } else if (error instanceof jwt.JsonWebTokenError) {
       next(new AppError("UNAUTHORIZED", "Token inválido"));
-    } else if (error instanceof OAuthError) {
-      next(new AppError("UNAUTHORIZED", error.message));
     } else {
       next(error);
     }
@@ -71,7 +57,7 @@ export async function requireJwtAuth(req: Request, _res: Response, next: NextFun
     const header = req.headers.authorization;
     if (!header?.startsWith("Bearer ")) throw new AppError("UNAUTHORIZED", "Acceso denegado");
     const token = header.slice("Bearer ".length).trim();
-    if (!token || token.startsWith("nisky_pat_") || oauthService.isAccessToken(token)) throw new AppError("UNAUTHORIZED", "Se requiere la sesión JWT web");
+    if (!token) throw new AppError("UNAUTHORIZED", "Se requiere la sesión JWT web");
     const secret = process.env.JWT_ACCESS_SECRET;
     if (!secret) throw new AppError("INTERNAL", "JWT_ACCESS_SECRET no está configurado");
     const payload = jwt.verify(token, secret) as AccessPayload;
@@ -99,8 +85,6 @@ export function requireScopes(...requiredScopes: string[]) {
     next(new AppError("FORBIDDEN", "El token no tiene los scopes requeridos"));
   };
 }
-
-export const requireOAuthScopes = requireScopes;
 
 export function requireAdmin(req: Request, _res: Response, next: NextFunction) {
   if (req.user?.role !== "ADMIN") {

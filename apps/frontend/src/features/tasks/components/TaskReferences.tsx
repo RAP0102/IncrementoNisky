@@ -9,9 +9,7 @@ import { useTaskReferenceMutations, useTaskReferences } from "../hooks/useTaskRe
 
 const SOURCE_LABEL: Record<TaskReference["source"], string> = {
   MANUAL: "Manual",
-  MOODLE: "Moodle",
-  CANVAS: "Canvas",
-  UASD: "UASD",
+  MOODLE: "ITLA",
 };
 
 type ReferenceDraft = { title: string; url: string };

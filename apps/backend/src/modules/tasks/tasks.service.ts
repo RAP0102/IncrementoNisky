@@ -5,7 +5,6 @@ import { AppError } from "../../utils/errors/handler";
 import { buildPaginatedResponse, getPaginationArgs } from "../../utils/pagination/handler";
 import { nextOccurrence } from "../../utils/recurrence";
 import { assertTaskAccess, getAccessibleProjectIds, getProjectAudience, getUserRoleInProject } from "../projects/access";
-import { projectActivityService } from "../projects/project-activity.service";
 import { projectService } from "../projects/projects.service";
 import { emitToUsers } from "../../config/socket.emit";
 import type { CreateSubtaskDto, CreateTaskDto, ReorderTasksDto, TaskQueryDto, UpdateSubtaskDto, UpdateTaskDto } from "./tasks.validator";
@@ -20,7 +19,6 @@ const taskInclude = {
   user: { select: TASK_CREATOR_SELECT },
   assignee: { select: { id: true, email: true, name: true, avatarUrl: true } },
   project: { select: { id: true, name: true, color: true } },
-  _count: { select: { comments: true } },
 } satisfies Prisma.TaskInclude;
 
 function taskDate(value: string | null | undefined) {
@@ -94,14 +92,12 @@ function recurrenceData(data: { recurrence?: { repeatType?: "DAILY" | "WEEKLY" |
   };
 }
 
-function taskProgress<T extends { _count?: { comments: number }; subtasks?: Array<{ completed: boolean }> }>(task: T) {
-  const { _count, ...rest } = task;
+function taskProgress<T extends { subtasks?: Array<{ completed: boolean }> }>(task: T) {
   const subtasks = task.subtasks ?? [];
   return {
-    ...rest,
+    ...task,
     subtaskCount: subtasks.length,
     completedSubtasks: subtasks.filter((subtask) => subtask.completed).length,
-    commentCount: _count?.comments ?? 0,
   };
 }
 
@@ -196,13 +192,6 @@ export class TaskService {
         ...recurrenceData(data),
       },
       include: { subtasks: true, references: true, user: { select: TASK_CREATOR_SELECT } },
-    });
-    await projectActivityService.record({
-      projectId,
-      actorId: userId,
-      type: "TASK_CREATED",
-      entityId: created.id,
-      entityTitle: created.title,
     });
     emitToUsers(await this.audience(projectId ?? null, userId), "tasks", {
       projectId: projectId ?? undefined,
@@ -301,14 +290,6 @@ export class TaskService {
     if (data.projectId !== undefined && data.projectId !== existing.projectId && existing.projectId) {
       audiences.push(...(await this.audience(existing.projectId, userId)));
     }
-    await projectActivityService.record({
-      projectId: newProjectId,
-      actorId: userId,
-      type: data.status === "COMPLETED" && existing.status !== "COMPLETED" ? "TASK_COMPLETED" : "TASK_UPDATED",
-      entityId: id,
-      entityTitle: updated.title,
-      metadata: { fields: Object.keys(data) },
-    });
     emitToUsers(audiences, "tasks", { projectId: newProjectId ?? undefined, taskId: id });
 
     if ((data.status === "COMPLETED" || data.status === "CANCELLED") && updated.recurrenceType) {
@@ -351,14 +332,12 @@ export class TaskService {
     const task = await prisma.task.findUnique({ where: { id }, select: { source: true, projectId: true, title: true } });
     if (!task) throw new AppError("NOT_FOUND", "Tarea no encontrada");
     if (task.source === "MANUAL") {
-      await projectActivityService.record({ projectId: task.projectId, actorId: userId, type: "TASK_DELETED", entityId: id, entityTitle: task.title });
       await prisma.task.deleteMany({ where: { recurrenceParentId: id, status: { in: ["PENDING", "IN_PROGRESS"] } } });
       await prisma.task.delete({ where: { id } });
       emitToUsers(await this.audience(task.projectId, userId), "tasks", { projectId: task.projectId ?? undefined, taskId: id });
       return "deleted";
     }
     await prisma.task.update({ where: { id }, data: { archivedAt: new Date() } });
-    await projectActivityService.record({ projectId: task.projectId, actorId: userId, type: "TASK_DELETED", entityId: id, entityTitle: task.title });
     emitToUsers(await this.audience(task.projectId, userId), "tasks", { projectId: task.projectId ?? undefined, taskId: id });
     return "archived";
   }
@@ -463,7 +442,6 @@ export class TaskService {
     const last = await prisma.subtask.findFirst({ where: { taskId }, orderBy: { order: "desc" }, select: { order: true } });
     const parent = await prisma.task.findUnique({ where: { id: taskId }, select: { projectId: true } });
     const subtask = await prisma.subtask.create({ data: { userId, taskId, title: data.title, order: (last?.order ?? -1) + 1 } });
-    await projectActivityService.record({ projectId: parent?.projectId, actorId: userId, type: "SUBTASK_CREATED", entityId: taskId, entityTitle: data.title });
     emitToUsers(await this.audience(parent?.projectId ?? null, userId), "tasks", { projectId: parent?.projectId ?? undefined, taskId });
     return subtask;
   }
@@ -480,7 +458,6 @@ export class TaskService {
         ...(data.completed !== undefined ? { completed: data.completed, completedAt: data.completed ? new Date() : null } : {}),
       },
     });
-    await projectActivityService.record({ projectId: parent?.projectId, actorId: userId, type: "SUBTASK_UPDATED", entityId: subtaskId, entityTitle: updated.title });
     emitToUsers(await this.audience(parent?.projectId ?? null, userId), "tasks", { projectId: parent?.projectId ?? undefined, taskId });
     return updated;
   }
@@ -490,7 +467,6 @@ export class TaskService {
     const parent = await prisma.task.findUnique({ where: { id: taskId }, select: { projectId: true } });
     const result = await prisma.subtask.deleteMany({ where: { id: subtaskId, taskId } });
     if (result.count !== 1) throw new AppError("NOT_FOUND", "Subtarea no encontrada");
-    await projectActivityService.record({ projectId: parent?.projectId, actorId: userId, type: "SUBTASK_DELETED", entityId: subtaskId });
     emitToUsers(await this.audience(parent?.projectId ?? null, userId), "tasks", { projectId: parent?.projectId ?? undefined, taskId });
   }
 }

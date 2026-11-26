@@ -1,6 +1,6 @@
 "use client";
 
-import { CalendarDays, CheckCircle2, CheckSquare2, Circle, MessageSquare, Play, Square, Timer } from "lucide-react";
+import { CalendarDays, CheckCircle2, CheckSquare2, Circle, Play, Square, Timer } from "lucide-react";
 import type { Task } from "@/types/entities";
 import { cn, isTaskOverdue } from "@/lib/utils";
 import { PriorityChip } from "./PriorityChip";
@@ -119,7 +119,6 @@ export function TaskCardShell({
            )}
          </div>
          <div className="flex flex-wrap items-center justify-end gap-2 text-[11px] leading-4">
-           {(task.commentCount ?? 0) > 0 && <span className="flex items-center gap-1 font-data-mono text-data-mono text-on-surface-variant" title="Comentarios"><MessageSquare size={12} /> {task.commentCount}</span>}
            {((task.pomodoroCount ?? 0) > 0 || (task.pomodoroEstimate ?? 0) > 0) && <span className="flex items-center gap-1 font-data-mono text-data-mono text-tertiary" title="Pomodoros"><Timer size={12} /> {task.pomodoroCount ?? 0}/{task.pomodoroEstimate ?? 0}</span>}
            {subtaskTotal > 0 && <span className="flex items-center gap-1 font-data-mono text-data-mono text-secondary" title="Subtareas"><CheckSquare2 size={12} /> {completedSubtasks}/{subtaskTotal}</span>}
             {overdue && onPostponeToday && !isSelecting && (

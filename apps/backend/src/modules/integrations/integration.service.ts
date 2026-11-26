@@ -9,7 +9,6 @@ import { projectService } from "../projects/projects.service";
 import { pushService } from "../push/push.service";
 import { defaultNotificationSettings } from "../../utils/notifications/notification-settings";
 import { hostOf, universityNameFor } from "./university-catalog";
-import { uasdIntegrationService } from "./uasd/uasd.service";
 
 async function ensureUniversityProject(userId: string, domain: string) {
   const displayName = universityNameFor(domain) ?? hostOf(domain);
@@ -18,10 +17,8 @@ async function ensureUniversityProject(userId: string, domain: string) {
   return prisma.project.create({ data: { userId, name: displayName } });
 }
 
-type Delegate = typeof prisma.moodleAccount;
-
-function delegateFor(provider: StandardIntegrationProvider): Delegate {
-  return provider === "MOODLE" ? prisma.moodleAccount : (prisma.canvasAccount as unknown as Delegate);
+function delegateFor(_provider: StandardIntegrationProvider) {
+  return prisma.moodleAccount;
 }
 
 function accountRow(account: {
@@ -101,10 +98,7 @@ export class IntegrationService {
       }),
     ]);
     if (account.projectId) {
-      const otherRefs =
-        (await prisma.moodleAccount.count({ where: { userId, projectId: account.projectId } })) +
-        (await prisma.canvasAccount.count({ where: { userId, projectId: account.projectId } })) +
-        (await prisma.uasdAccount.count({ where: { userId, projectId: account.projectId } }));
+      const otherRefs = await prisma.moodleAccount.count({ where: { userId, projectId: account.projectId } });
       if (otherRefs === 0) {
         const project = await prisma.project.findFirst({
           where: { id: account.projectId, userId, isDefault: false },
@@ -125,7 +119,7 @@ export class IntegrationService {
     const result = await prisma.task.deleteMany({
       where: {
         userId,
-        source: source ? source : { in: ["MOODLE", "CANVAS", "UASD"] },
+        source: source ?? "MOODLE",
         status: { in: ["PENDING", "IN_PROGRESS"] },
       },
     });
@@ -133,16 +127,8 @@ export class IntegrationService {
   }
 
   async list(userId: string) {
-    const [moodleAccounts, canvasAccounts, uasdAccounts] = await Promise.all([
-      prisma.moodleAccount.findMany({ where: { userId }, orderBy: { createdAt: "desc" } }),
-      prisma.canvasAccount.findMany({ where: { userId }, orderBy: { createdAt: "desc" } }),
-      uasdIntegrationService.list(userId),
-    ]);
-    return [
-      ...moodleAccounts.map((account) => accountRow(account, "MOODLE")),
-      ...canvasAccounts.map((account) => accountRow(account, "CANVAS")),
-      ...uasdAccounts,
-    ].sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+    const moodleAccounts = await prisma.moodleAccount.findMany({ where: { userId }, orderBy: { createdAt: "desc" } });
+    return moodleAccounts.map((account) => accountRow(account, "MOODLE"));
   }
 
   async setEnabled(userId: string, provider: StandardIntegrationProvider, id: string, enabled: boolean) {
@@ -156,17 +142,12 @@ export class IntegrationService {
   async getTasks(userId: string, query: IntegrationTaskQueryDto) {
     const now = new Date();
     const limit = Math.min(100, Math.max(1, Number(query.limit) || 50));
-    if (query.source === "UASD") {
-      const accounts = await prisma.uasdAccount.findMany({ where: { userId } });
-      if (accounts.length === 0) return [];
-    } else if (query.source) {
-      const accounts = await delegateFor(query.source).findMany({ where: { userId } });
-      if (accounts.length === 0) return [];
-    }
+    const accounts = await prisma.moodleAccount.findMany({ where: { userId } });
+    if (accounts.length === 0) return [];
     return prisma.task.findMany({
       where: {
         userId,
-        source: query.source ? query.source : { in: ["MOODLE", "CANVAS", "UASD"] },
+        source: query.source ?? "MOODLE",
         archivedAt: null,
         ...(query.status === "overdue"
           ? { status: { in: ["PENDING", "IN_PROGRESS"] }, dueDate: { lt: now } }
@@ -310,7 +291,7 @@ export class IntegrationService {
   }
 
   async syncAll(provider?: StandardIntegrationProvider) {
-    const providers = (provider ? [provider] : ["MOODLE", "CANVAS"]) as StandardIntegrationProvider[];
+    const providers = (provider ? [provider] : ["MOODLE"]) as StandardIntegrationProvider[];
     const results: Record<string, number | string> = {};
     for (const p of providers) {
       const accounts = await delegateFor(p).findMany({ where: { enabled: true } });

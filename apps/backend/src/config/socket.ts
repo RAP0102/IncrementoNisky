@@ -3,7 +3,6 @@ import { Server, type Socket } from "socket.io";
 import jwt from "jsonwebtoken";
 import { corsConfig } from "./cors";
 import { SocketEvents, SocketRooms, type DataChangedPayload } from "./socket.constants";
-import { patService } from "../modules/auth/pat.service";
 import { socketPresence, trackPresence } from "../infra/redis/client";
 
 interface ServerToClientEvents {
@@ -37,15 +36,10 @@ export function initSocket(httpServer: HttpServer): TypedServer {
     const token = socket.handshake.auth?.token as string | undefined;
     if (!token) return next(new Error("Autenticación denegada: token requerido"));
     try {
-      if (token.startsWith("nisky_pat_")) {
-        const user = await patService.verify(token);
-        socket.data.user = { id: user.id, email: user.email, role: user.role };
-      } else {
-        const secret = process.env.JWT_ACCESS_SECRET;
-        if (!secret) return next(new Error("JWT_ACCESS_SECRET no configurado"));
-        const payload = jwt.verify(token, secret) as { sub: string; email: string; role: string };
-        socket.data.user = { id: payload.sub, email: payload.email, role: payload.role };
-      }
+      const secret = process.env.JWT_ACCESS_SECRET;
+      if (!secret) return next(new Error("JWT_ACCESS_SECRET no configurado"));
+      const payload = jwt.verify(token, secret) as { sub: string; email: string; role: string };
+      socket.data.user = { id: payload.sub, email: payload.email, role: payload.role };
       next();
     } catch {
       next(new Error("Autenticación denegada: token inválido"));

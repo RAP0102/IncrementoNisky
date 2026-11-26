@@ -7,7 +7,6 @@ import {
   CheckCircle2,
   Circle,
   Inbox,
-  MessageSquare,
 } from "lucide-react";
 import Link from "next/link";
 import { localDateKey } from "@/lib/utils";
@@ -106,11 +105,6 @@ function TodayTaskRow({
             </span>
           )}
           {priorityBadge(task)}
-          {(task.commentCount ?? 0) > 0 && (
-            <span className="flex items-center gap-1 font-data-mono text-data-mono text-[11px] text-on-surface-variant" title="Comentarios">
-              <MessageSquare size={11} /> {task.commentCount}
-            </span>
-          )}
           {"scheduleState" in task && task.scheduleState === "REPLAN" && (
             <span className="inline-flex items-center rounded-md bg-error-container px-2 py-0.5 font-label-caps text-[10px] uppercase text-error">Replanificar</span>
           )}

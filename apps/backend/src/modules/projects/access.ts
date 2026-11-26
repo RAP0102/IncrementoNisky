@@ -42,14 +42,6 @@ export async function assertTaskAccess(userId: string, taskId: string): Promise<
   throw new AppError("FORBIDDEN", "No tienes acceso a esta tarea");
 }
 
-export async function assertNoteAccess(userId: string, noteId: string): Promise<void> {
-  const note = await prisma.note.findUnique({ where: { id: noteId }, select: { userId: true, projectId: true } });
-  if (!note) throw new AppError("NOT_FOUND", "Nota no encontrada");
-  if (note.userId === userId) return;
-  if (note.projectId && (await getAccessibleProjectIds(userId)).includes(note.projectId)) return;
-  throw new AppError("FORBIDDEN", "No tienes acceso a esta nota");
-}
-
 export async function getProjectAudience(projectId: string): Promise<string[]> {
   const [project, members] = await Promise.all([
     prisma.project.findUnique({ where: { id: projectId }, select: { userId: true } }),

@@ -57,11 +57,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const onLogout = () => {
       clearSession();
       setIsLoading(false);
-      if (pathname.startsWith("/invite/")) return;
-      const oauthReturn = pathname === "/oauth/authorize" && typeof window !== "undefined"
-        ? `${pathname}${window.location.search}`
-        : null;
-      router.replace(oauthReturn ? `/login?redirect=${encodeURIComponent(oauthReturn)}` : "/login?expired=1");
+      router.replace("/login?expired=1");
     };
     window.addEventListener("auth:refreshed", onRefreshed);
     window.addEventListener("auth:logout", onLogout);

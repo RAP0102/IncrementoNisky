@@ -12,7 +12,6 @@ const TZ = "America/Santo_Domingo";
 
 const taskInclude = {
   project: { select: { id: true, name: true, color: true } },
-  _count: { select: { comments: true } },
 } satisfies Prisma.TaskInclude;
 
 function nowInTz() {

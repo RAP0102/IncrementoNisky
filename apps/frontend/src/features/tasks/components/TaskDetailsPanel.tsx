@@ -10,7 +10,6 @@ import {
   ChevronDown,
   Flag,
   ListChecks,
-  MessageSquare,
   Minus,
   Pencil,
   Plus,
@@ -57,7 +56,6 @@ import {
 } from "@/components/ui/select";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { useIsMobile } from "@/hooks/useIsMobile";
-import { CommentThread } from "@/features/comments/CommentThread";
 import {
   useAccessibleProjects,
   useProjectMembers,
@@ -1512,19 +1510,6 @@ export function TaskDetailsPanel({
                 <Check aria-hidden="true" size={15} />
               </button>
             </form>
-          </section>
-
-          <section className="space-y-1">
-            <h3 className="flex items-center gap-2 font-label-caps text-label-caps uppercase text-on-surface-variant">
-              <MessageSquare aria-hidden="true" size={14} />
-              Comentarios
-            </h3>
-            <CommentThread
-              compact
-              kind="task"
-              id={current.id}
-              projectId={displayProjectId}
-            />
           </section>
 
         </div>

@@ -30,9 +30,9 @@ export interface Subtask {
   updatedAt: string;
 }
 
-export type TaskSource = "MANUAL" | "MOODLE" | "CANVAS" | "UASD";
+export type TaskSource = "MANUAL" | "MOODLE";
 
-export type IntegrationProvider = "MOODLE" | "CANVAS" | "UASD";
+export type IntegrationProvider = "MOODLE";
 
 export interface Project {
   id: string;
@@ -99,17 +99,6 @@ export interface ProjectInvitation {
   status: "PENDING" | "ACCEPTED" | "DECLINED";
   createdAt: string;
   invitee?: { id: string; email: string; name: string | null; username: string | null; avatarUrl: string | null } | null;
-}
-
-export interface ProjectInvitePreview {
-  project: Pick<Project, "id" | "name" | "description" | "color" | "isDefault">;
-}
-
-export interface ProjectInviteLink {
-  id: string;
-  token: string | null;
-  revokedAt: string | null;
-  createdAt: string;
 }
 
 export interface TimeBlock {
@@ -239,30 +228,9 @@ export interface IntegrationAccount {
   domain: string;
   username: string | null;
   service: string | null;
-  period?: string | null;
-  nextSyncAt?: string | null;
   enabled: boolean;
   lastSyncAt: string | null;
   syncError: string | null;
-  createdAt: string;
-  updatedAt: string;
-}
-
-export type UasdSyncJobStatus = "PENDING" | "RUNNING" | "SUCCEEDED" | "FAILED" | "CANCELLED";
-
-export interface UasdSyncJob {
-  id: string;
-  accountId: string;
-  status: UasdSyncJobStatus;
-  reason: string;
-  attempts: number;
-  maxAttempts: number;
-  availableAt: string;
-  claimedAt: string | null;
-  leaseExpiresAt: string | null;
-  startedAt: string | null;
-  finishedAt: string | null;
-  lastError: string | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -429,112 +397,6 @@ export interface PomodoroStats {
   totalWorkSec: number;
   totalBreakSec: number;
   activeDays: number;
-}
-
-export interface JournalEntry {
-  id: string;
-  title: string;
-  classification: string | null;
-  tags: string[];
-  content: string;
-  createdAt: string;
-  updatedAt: string;
-}
-
-export interface JournalDraft {
-  title: string;
-  classification: string | null;
-  tags: string[];
-  content: string;
-  updatedAt: string;
-}
-
-export interface Note {
-  id: string;
-  userId: string;
-  title: string;
-  content: string;
-  category: string | null;
-  tags: string[];
-  pinned: boolean;
-  collaboratorsCanEdit: boolean;
-  projectId: string | null;
-  createdAt: string;
-  updatedAt: string;
-  user?: { id: string; email: string; name: string | null; username: string | null; avatarUrl: string | null };
-  project?: Pick<Project, "id" | "name" | "color"> | null;
-}
-
-export interface NoteDraft {
-  title: string;
-  content: string;
-  category: string | null;
-  tags: string[];
-  pinned: boolean;
-  projectId: string | null;
-  updatedAt: string;
-}
-
-export interface Comment {
-  id: string;
-  body: string;
-  projectId: string | null;
-  taskId: string | null;
-  author: { id: string; email: string; name: string | null; avatarUrl: string | null };
-  createdAt: string;
-  updatedAt: string;
-}
-
-export interface ProjectActivity {
-  id: string;
-  projectId: string;
-  actorId: string;
-  actor: { id: string; email: string; name: string | null; username: string | null; avatarUrl: string | null };
-  type: string;
-  entityId: string | null;
-  entityTitle: string | null;
-  metadata: Record<string, unknown> | null;
-  createdAt: string;
-}
-
-export interface ProjectResource {
-  id: string;
-  projectId: string;
-  createdById: string;
-  createdBy: { id: string; email: string; name: string | null; username: string | null; avatarUrl: string | null };
-  title: string;
-  url: string;
-  description: string | null;
-  createdAt: string;
-  updatedAt: string;
-}
-
-export interface FacetCount {
-  name: string;
-  count: number;
-}
-
-export interface KnowledgeFacets {
-  categories: FacetCount[];
-  tags: FacetCount[];
-}
-
-export type FeedbackCategory = "BUG" | "IDEA" | "IMPROVEMENT" | "OTHER";
-export type FeedbackStatus = "NEW" | "REVIEWING" | "RESOLVED";
-
-export interface Feedback {
-  id: string;
-  userId: string;
-  category: FeedbackCategory;
-  message: string;
-  contactEmail: string | null;
-  status: FeedbackStatus;
-  createdAt: string;
-  updatedAt: string;
-}
-
-export interface FeedbackWithAuthor extends Feedback {
-  user: { id: string; email: string; name: string | null };
 }
 
 export interface HomeWeeklyStats {

@@ -24,12 +24,9 @@ const titles: Record<string, string> = {
   "/events": "Eventos",
   "/timeblocks": "Agenda",
   "/focus": "Modo enfoque",
-  "/journal": "Diario",
-  "/knowledge": "Mis notas",
   "/quick-notes": "Capturas rápidas",
   "/reminders": "Recordatorios",
   "/settings": "Ajustes",
-  "/support": "Ayuda",
 };
 
 export function TopAppBar({ onMenu, onOpenCapture }: { onMenu: () => void; onOpenCapture: () => void }) {

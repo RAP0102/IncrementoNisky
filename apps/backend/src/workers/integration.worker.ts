@@ -8,7 +8,7 @@ export async function processIntegrationSync() {
   processing = true;
   try {
     const errors: string[] = [];
-    for (const provider of ["MOODLE", "CANVAS"] as const) {
+    for (const provider of ["MOODLE"] as const) {
       const results = await integrationService.syncAll(provider);
       const providerErrors = Object.entries(results).filter(([, value]) => typeof value === "string");
       if (providerErrors.length > 0) {

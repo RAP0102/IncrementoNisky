@@ -3,9 +3,6 @@ import { randomBytes, randomUUID } from "node:crypto";
 import jwt, { type SignOptions } from "jsonwebtoken";
 import { prisma } from "../../infra/prisma/client";
 import { AppError } from "../../utils/errors/handler";
-import { deriveJournalKey, newJournalSalt, decryptJournalContent, encryptJournalContent } from "../../utils/journal/crypto";
-import { dropJournalKey, dropJournalKeysForUser, migrateJournalKey, storeJournalKey } from "../../utils/journal/keyStore";
-import { patService } from "./pat.service";
 import type { LoginDto, RegisterDto } from "./auth.validator";
 
 const MAX_ACTIVE_REFRESH_TOKENS = 5;
@@ -88,16 +85,9 @@ export class AuthService {
     }
     if (!user.isActive) throw new AppError("FORBIDDEN", "Tu cuenta está deshabilitada");
 
-    let salt = user.journalSalt;
-    if (!salt) {
-      salt = newJournalSalt();
-      await prisma.user.update({ where: { id: user.id }, data: { journalSalt: salt } });
-    }
     await prisma.user.update({ where: { id: user.id }, data: { lastLoginAt: new Date() } });
 
-    const result = await this.issue(user, metadata);
-    storeJournalKey(result.refreshTokenId, user.id, deriveJournalKey(data.password, salt));
-    return result;
+    return this.issue(user, metadata);
   }
 
   async register(data: RegisterDto, metadata: RequestMetadata) {
@@ -112,7 +102,6 @@ export class AuthService {
           name: data.name,
           passwordHash: await bcrypt.hash(data.password, 12),
           role: "USER",
-          journalSalt: newJournalSalt(),
         },
       });
       await tx.project.create({
@@ -120,9 +109,7 @@ export class AuthService {
       });
       return created;
     });
-    const result = await this.issue(user, metadata);
-    storeJournalKey(result.refreshTokenId, user.id, deriveJournalKey(data.password, user.journalSalt as Uint8Array));
-    return result;
+    return this.issue(user, metadata);
   }
 
   async refresh(raw: string | undefined, metadata: RequestMetadata) {
@@ -147,9 +134,7 @@ export class AuthService {
       data: { revokedAt: new Date() },
     });
     if (revoked.count !== 1) throw new AppError("UNAUTHORIZED", "Refresh token ya utilizado");
-    const result = await this.issue(stored.user, metadata);
-    migrateJournalKey(id, result.refreshTokenId, stored.user.id);
-    return result;
+    return this.issue(stored.user, metadata);
   }
 
   async me(userId: string) {
@@ -166,49 +151,22 @@ export class AuthService {
     const id = refreshId(raw);
     if (id) {
       await prisma.refreshToken.updateMany({ where: { id, revokedAt: null }, data: { revokedAt: new Date() } });
-      dropJournalKey(id);
     }
   }
 
-  async changePassword(userId: string, currentPassword: string, newPassword: string, refreshTokenId?: string) {
+  async changePassword(userId: string, currentPassword: string, newPassword: string) {
     const user = await prisma.user.findUnique({
       where: { id: userId },
-      select: { id: true, passwordHash: true, journalSalt: true },
+      select: { id: true, passwordHash: true },
     });
     if (!user || !(await bcrypt.compare(currentPassword, user.passwordHash))) {
       throw new AppError("UNAUTHORIZED", "La contraseña actual es incorrecta");
     }
 
-    let salt = user.journalSalt;
-    if (!salt) {
-      salt = newJournalSalt();
-    }
-
-    const oldKey = deriveJournalKey(currentPassword, salt);
-    const newKey = deriveJournalKey(newPassword, salt);
-    const entries = await prisma.journalEntry.findMany({
-      where: { userId },
-      select: { id: true, contentCipher: true, iv: true, authTag: true },
-    });
-
-    const reEncrypted = entries.map((entry) => {
-      const content = decryptJournalContent(entry.contentCipher, entry.iv, entry.authTag, oldKey);
-      const encrypted = encryptJournalContent(content, newKey);
-      return prisma.journalEntry.update({
-        where: { id: entry.id },
-        data: { contentCipher: encrypted.contentCipher, iv: encrypted.iv, authTag: encrypted.authTag },
-      });
-    });
-
     await prisma.$transaction([
-      prisma.user.update({ where: { id: userId }, data: { passwordHash: await bcrypt.hash(newPassword, 12), journalSalt: salt } }),
+      prisma.user.update({ where: { id: userId }, data: { passwordHash: await bcrypt.hash(newPassword, 12) } }),
       prisma.refreshToken.updateMany({ where: { userId, revokedAt: null }, data: { revokedAt: new Date() } }),
-      ...reEncrypted,
     ]);
-
-    await patService.revokeAllForUser(userId);
-    dropJournalKeysForUser(userId, refreshTokenId);
-    if (refreshTokenId) storeJournalKey(refreshTokenId, userId, newKey);
   }
 }
 

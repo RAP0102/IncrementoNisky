@@ -10,11 +10,11 @@ export const SocketRooms = {
   USER: (id: string) => `USER:${id}`,
 } as const;
 
-export type Domain = "tasks" | "comments" | "projects";
+export type Domain = "tasks" | "projects";
 
 export interface DataChangedPayload {
   domain: Domain;
-  kind?: "project" | "task" | "invitation" | "invitation_accepted" | "invitation_cancelled" | "member_removed" | "member_role_changed" | "activity" | "resource";
+  kind?: "project" | "task" | "invitation" | "invitation_accepted" | "invitation_cancelled" | "member_removed" | "member_role_changed";
   projectId?: string;
   taskId?: string;
   userId?: string;

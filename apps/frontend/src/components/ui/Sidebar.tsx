@@ -6,11 +6,8 @@ import {
   ChevronLeft,
   ChevronRight,
   LogOut,
-  MessageSquarePlus,
   X,
 } from "lucide-react";
-import { useState } from "react";
-import { FeedbackModal } from "@/components/feedback/FeedbackModal";
 import { Avatar } from "@/components/ui/Avatar";
 import { useAuth } from "@/context/AuthProvider";
 import type { User } from "@/types/entities";
@@ -59,7 +56,6 @@ export function Sidebar({
   onToggleCollapse?: () => void;
 }) {
   const { logout } = useAuth();
-  const [feedbackOpen, setFeedbackOpen] = useState(false);
 
   return (
     <>
@@ -117,23 +113,11 @@ export function Sidebar({
           ))}
         </nav>
         <div className={`border-t border-outline-variant/70 px-4 py-4 ${collapsed ? "lg:px-2" : ""}`}>
-          <p className={`mb-2 px-3 font-label-caps text-label-caps text-on-surface-variant ${collapsed ? "lg:hidden" : ""}`}>CUENTA Y AYUDA</p>
+          <p className={`mb-2 px-3 font-label-caps text-label-caps text-on-surface-variant ${collapsed ? "lg:hidden" : ""}`}>CUENTA</p>
           <div className="space-y-1">
             {desktopSecondaryItems.map((item) => (
               <NavItem {...item} collapsed={collapsed} key={item.href} onNavigate={onClose} />
             ))}
-            <button
-              className={`flex min-h-11 w-full items-center gap-element-gap-md rounded-md px-3.5 py-2.5 text-left font-body-md text-body-md font-medium text-on-surface-variant transition-colors hover:bg-surface-container-low hover:text-on-surface ${collapsed ? "lg:justify-center lg:gap-0 lg:px-0" : ""}`}
-              onClick={() => {
-                onClose();
-                setFeedbackOpen(true);
-              }}
-              title={collapsed ? "Feedback" : undefined}
-              type="button"
-            >
-              <MessageSquarePlus size={20} strokeWidth={1.8} />
-              <span className={collapsed ? "lg:hidden" : undefined}>Feedback</span>
-            </button>
           </div>
           <div className="mt-3 border-t border-outline-variant/60 pt-3">
             <button
@@ -157,7 +141,6 @@ export function Sidebar({
           {collapsed ? <ChevronRight size={14} /> : <ChevronLeft size={14} />}
         </button>
       </aside>
-      {feedbackOpen && <FeedbackModal onClose={() => setFeedbackOpen(false)} />}
     </>
   );
 }

@@ -6,13 +6,10 @@ const protectedPaths = [
   "/events",
   "/focus",
   "/pomodoro-window",
-  "/journal",
-  "/knowledge",
   "/projects",
   "/quick-notes",
   "/reminders",
   "/settings",
-  "/support",
   "/tasks",
   "/timeblocks",
 ];

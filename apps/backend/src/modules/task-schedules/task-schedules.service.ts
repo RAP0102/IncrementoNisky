@@ -15,7 +15,6 @@ const scheduleTaskInclude = {
   subtasks: { orderBy: { order: "asc" } },
   assignee: { select: { id: true, email: true, name: true, avatarUrl: true } },
   project: { select: { id: true, name: true, color: true } },
-  _count: { select: { comments: true } },
 } satisfies Prisma.TaskInclude;
 
 const scheduleInclude = {
@@ -50,13 +49,12 @@ function serializeDate(value: Date) {
   return DateTime.fromJSDate(value, { zone: "UTC" }).toFormat("yyyy-MM-dd");
 }
 
-function taskProgress<T extends { _count?: { comments: number }; subtasks?: Array<{ completed: boolean }> }>(task: T) {
-  const { _count, subtasks, ...rest } = task;
+function taskProgress<T extends { subtasks?: Array<{ completed: boolean }> }>(task: T) {
+  const { subtasks, ...rest } = task;
   return {
     ...rest,
     subtaskCount: subtasks?.length ?? 0,
     completedSubtasks: subtasks?.filter((subtask) => subtask.completed).length ?? 0,
-    commentCount: _count?.comments ?? 0,
   };
 }
 

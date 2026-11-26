@@ -1,5 +1,5 @@
-export type IntegrationProvider = "MOODLE" | "CANVAS" | "UASD";
-export type StandardIntegrationProvider = Exclude<IntegrationProvider, "UASD">;
+export type IntegrationProvider = "MOODLE";
+export type StandardIntegrationProvider = IntegrationProvider;
 
 export interface RemoteItem {
   key: string;
@@ -33,7 +33,7 @@ export interface ConnectInput {
 
 export interface IntegrationStrategy {
   provider: StandardIntegrationProvider;
-  source: "MOODLE" | "CANVAS";
+  source: "MOODLE";
   prefix: string;
   connect(data: ConnectInput): Promise<{ domain: string; username: string; token: string }>;
   fetchItems(domain: string, token: string, window: { daysPast: number; daysAhead: number }): Promise<RemoteItem[]>;

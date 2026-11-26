@@ -3,14 +3,13 @@ export interface UniversityCatalogEntry {
   domain: string;
 }
 
+export const ITLA_UNIVERSITY = {
+  name: "ITLA",
+  domain: "https://aulavirtual.itla.edu.do",
+} as const;
+
 export const UNIVERSITY_CATALOG: UniversityCatalogEntry[] = [
-  { name: "ITLA", domain: "https://aulavirtual.itla.edu.do" },
-  { name: "INTEC", domain: "https://campusvirtual.intec.edu.do" },
-  { name: "PUCMM", domain: "https://campusvirtual.pucmm.edu.do/moodle" },
-  { name: "UNAPEC", domain: "https://canvas.unapec.edu.do" },
-  { name: "UNPHU", domain: "https://virtual.unphu.edu.do" },
-  { name: "UCNE", domain: "https://ucnevirtual.ucne.edu.do" },
-  { name: "UTECO", domain: "https://campusvirtual.uteco.edu.do" },
+  ITLA_UNIVERSITY,
 ];
 
 export function hostOf(rawDomain: string) {

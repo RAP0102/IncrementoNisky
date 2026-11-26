@@ -1,30 +1,13 @@
 import type { Prisma } from "../../infra/prisma/generated/prisma/client";
-import { createHash, randomBytes } from "node:crypto";
 import { prisma } from "../../infra/prisma/client";
 import { AppError } from "../../utils/errors/handler";
-import { decryptSecret, encryptSecret } from "../../utils/secrets";
 import { pushService } from "../push/push.service";
 import { assertProjectAccess, assertProjectOwner, getProjectAudience, getUserRoleInProject } from "./access";
-import { projectActivityService } from "./project-activity.service";
 import type { CreateProjectDto, UpdateProjectDto } from "./projects.validator";
 import { emitToUsers } from "../../config/socket.emit";
 
 const DEFAULT_COLOR = "#303e51";
 const PROJECT_MEMBER_USER_SELECT = { id: true, email: true, name: true, username: true, avatarUrl: true };
-const PROJECT_INVITE_PREFIX = "nisky_inv_";
-
-function hashInviteToken(token: string) {
-  return createHash("sha256").update(token).digest("hex");
-}
-
-function decryptInviteToken(link: { tokenCipher: string | null; tokenIv: string | null; tokenAuthTag: string | null }) {
-  if (!link.tokenCipher || !link.tokenIv || !link.tokenAuthTag) return null;
-  try {
-    return decryptSecret(link.tokenCipher, link.tokenIv, link.tokenAuthTag);
-  } catch {
-    return null;
-  }
-}
 
 function projectDate(value: string | null | undefined) {
   if (value === undefined || value === null) return value;
@@ -34,13 +17,6 @@ function projectDate(value: string | null | undefined) {
 
 export class ProjectService {
   private defaultCache = new Map<string, string | null>();
-
-  private async shareableProject(userId: string, projectId: string) {
-    const project = await prisma.project.findFirst({ where: { id: projectId, userId }, select: { id: true, isDefault: true } });
-    if (!project) throw new AppError("NOT_FOUND", "Proyecto no encontrado");
-    if (project.isDefault) throw new AppError("FORBIDDEN", "El proyecto por defecto no se puede compartir");
-    return project;
-  }
 
   async list(userId: string) {
     const merged = await this.listUserProjects(userId);
@@ -80,7 +56,6 @@ export class ProjectService {
         include: {
           user: { select: PROJECT_MEMBER_USER_SELECT },
           assignee: { select: PROJECT_MEMBER_USER_SELECT },
-          _count: { select: { comments: true } },
         },
       }),
       prisma.task.groupBy({ where: { ...taskWhere, status: { notIn: ["COMPLETED", "CANCELLED"] } }, by: ["assigneeId"], _count: { _all: true } }),
@@ -116,11 +91,7 @@ export class ProjectService {
       totalTasks,
       counts: { ...counts, completed: completedTasks, overdue: overdueTasks },
       progress: totalTasks > 0 ? Math.round((completedTasks / totalTasks) * 100) : 0,
-      upcomingTasks: upcomingTasks.map((task) => ({
-        ...task,
-        commentCount: task._count.comments,
-        _count: undefined,
-      })),
+      upcomingTasks,
       taskCountsByMember,
     };
   }
@@ -150,7 +121,6 @@ export class ProjectService {
         weeklyTargetMinutes: data.weeklyTargetMinutes ?? null,
       },
     });
-    await projectActivityService.record({ projectId: project.id, actorId: userId, type: "PROJECT_CREATED", entityId: project.id, entityTitle: project.name });
     return project;
   }
 
@@ -172,14 +142,6 @@ export class ProjectService {
         ...(data.color !== undefined ? { color: data.color } : {}),
         ...(data.weeklyTargetMinutes !== undefined ? { weeklyTargetMinutes: data.weeklyTargetMinutes } : {}),
       },
-    });
-    await projectActivityService.record({
-      projectId: id,
-      actorId: userId,
-      type: "PROJECT_UPDATED",
-      entityId: id,
-      entityTitle: updated.name,
-      metadata: { fields: Object.keys(data) },
     });
     emitToUsers(await getProjectAudience(id), "projects", { kind: "project", projectId: id });
     return updated;
@@ -350,112 +312,6 @@ export class ProjectService {
     return invitation;
   }
 
-  async createInviteLink(userId: string, projectId: string) {
-    const project = await this.shareableProject(userId, projectId);
-
-    const token = `${PROJECT_INVITE_PREFIX}${randomBytes(32).toString("base64url")}`;
-    const encrypted = encryptSecret(token);
-    const link = await prisma.projectInviteLink.create({
-      data: {
-        projectId,
-        createdById: userId,
-        tokenHash: hashInviteToken(token),
-        tokenCipher: encrypted.cipher,
-        tokenIv: encrypted.iv,
-        tokenAuthTag: encrypted.authTag,
-      },
-      select: { id: true, createdAt: true },
-    });
-    return { ...link, token };
-  }
-
-  async listInviteLinks(userId: string, projectId: string) {
-    await this.shareableProject(userId, projectId);
-    const links = await prisma.projectInviteLink.findMany({
-      where: { projectId },
-      orderBy: { createdAt: "desc" },
-      select: { id: true, tokenCipher: true, tokenIv: true, tokenAuthTag: true, revokedAt: true, createdAt: true },
-    });
-    return links.map((link) => ({
-      id: link.id,
-      token: link.revokedAt ? null : decryptInviteToken(link),
-      revokedAt: link.revokedAt,
-      createdAt: link.createdAt,
-    }));
-  }
-
-  async revokeInviteLink(userId: string, projectId: string, linkId: string) {
-    await this.shareableProject(userId, projectId);
-    const result = await prisma.projectInviteLink.updateMany({
-      where: { id: linkId, projectId, revokedAt: null },
-      data: { revokedAt: new Date() },
-    });
-    if (result.count === 0) {
-      const link = await prisma.projectInviteLink.findFirst({ where: { id: linkId, projectId }, select: { id: true } });
-      if (!link) throw new AppError("NOT_FOUND", "Enlace de invitación no encontrado");
-    }
-    return { success: true, id: linkId };
-  }
-
-  async getInviteLink(token: string) {
-    const link = await prisma.projectInviteLink.findUnique({
-      where: { tokenHash: hashInviteToken(token) },
-      select: {
-        revokedAt: true,
-        project: { select: { id: true, name: true, description: true, color: true, isDefault: true } },
-      },
-    });
-    if (!link || link.revokedAt || link.project.isDefault) throw new AppError("NOT_FOUND", "El enlace de invitación no existe o ya no está disponible");
-    return { project: link.project };
-  }
-
-  async acceptInviteLink(userId: string, token: string) {
-    const link = await prisma.projectInviteLink.findUnique({
-      where: { tokenHash: hashInviteToken(token) },
-      select: { revokedAt: true, project: { select: { id: true, userId: true, name: true, isDefault: true } } },
-    });
-    if (!link || link.revokedAt || link.project.isDefault) throw new AppError("NOT_FOUND", "El enlace de invitación no existe o ya no está disponible");
-
-    const { project } = link;
-    if (project.userId === userId) return { success: true, projectId: project.id, alreadyMember: true };
-
-    const user = await prisma.user.findUnique({ where: { id: userId }, select: { email: true, username: true } });
-    if (!user) throw new AppError("NOT_FOUND", "Usuario no encontrado");
-
-    const existingMember = await prisma.projectMember.findUnique({ where: { projectId_userId: { projectId: project.id, userId } } });
-    if (existingMember) {
-      await prisma.projectInvitation.updateMany({
-        where: { projectId: project.id, email: user.email, status: "PENDING" },
-        data: { status: "ACCEPTED" },
-      });
-      return { success: true, projectId: project.id, alreadyMember: true };
-    }
-
-    await prisma.$transaction([
-      prisma.projectMember.create({ data: { projectId: project.id, userId, role: "MEMBER" } }),
-      prisma.projectInvitation.updateMany({
-        where: { projectId: project.id, email: user.email, status: "PENDING" },
-        data: { status: "ACCEPTED" },
-      }),
-    ]);
-    await projectActivityService.record({
-      projectId: project.id,
-      actorId: userId,
-      type: "MEMBER_ADDED",
-      entityId: userId,
-      entityTitle: user.username ? `@${user.username}` : user.email,
-    });
-    await pushService.sendToUser(project.userId, {
-      title: "Nuevo miembro en tu proyecto",
-      body: `${user.username ? `@${user.username}` : user.email} se unió a "${project.name}"`,
-      url: `/projects/${project.id}?tab=team`,
-      tag: `invite-link-accepted-${project.id}`,
-      data: { type: "PROJECT_INVITATION_ACCEPTED", projectId: project.id },
-    });
-    emitToUsers(await getProjectAudience(project.id), "projects", { kind: "invitation_accepted", projectId: project.id, userId });
-    return { success: true, projectId: project.id, alreadyMember: false };
-  }
-
   async listPendingInvitations(userId: string) {
     const user = await prisma.user.findUnique({ where: { id: userId }, select: { email: true } });
     if (!user) return [];
@@ -525,13 +381,6 @@ export class ProjectService {
     ]);
     const project = await prisma.project.findUnique({ where: { id: projectId }, select: { userId: true, name: true } });
     if (project) {
-      await projectActivityService.record({
-        projectId,
-        actorId: project.userId,
-        type: "MEMBER_ADDED",
-        entityId: userId,
-        entityTitle: user.username ? `@${user.username}` : user.email,
-      });
       await pushService.sendToUser(project.userId, {
         title: "Invitación aceptada",
         body: `${user.username ? `@${user.username}` : user.email} aceptó tu invitación a "${project.name}"`,
@@ -569,7 +418,6 @@ export class ProjectService {
       prisma.task.updateMany({ where: { projectId, userId: member.userId }, data: { userId } }),
       prisma.projectMember.delete({ where: { id: member.id } }),
     ]);
-    await projectActivityService.record({ projectId, actorId: userId, type: "MEMBER_REMOVED", entityId: member.userId });
     emitToUsers([member.userId, ...(await getProjectAudience(projectId))], "projects", { kind: "member_removed", projectId, userId: member.userId });
     return { success: true };
   }
@@ -588,7 +436,6 @@ export class ProjectService {
       prisma.task.updateMany({ where: { projectId, userId }, data: { userId: project.userId } }),
       prisma.projectMember.delete({ where: { id: member.id } }),
     ]);
-    await projectActivityService.record({ projectId, actorId: userId, type: "MEMBER_REMOVED", entityId: userId });
     emitToUsers(await getProjectAudience(projectId), "projects", { kind: "member_removed", projectId, userId });
     return { success: true };
   }
@@ -618,7 +465,6 @@ export class ProjectService {
         data: { role: "MEMBER" },
       });
     }
-    await projectActivityService.record({ projectId, actorId: userId, type: "MEMBER_ROLE_CHANGED", entityId: member.userId, metadata: { role } });
     emitToUsers(await getProjectAudience(projectId), "projects", { kind: "member_role_changed", projectId, userId: member.userId, role });
     return { success: true };
   }

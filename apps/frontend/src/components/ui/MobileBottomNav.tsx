@@ -5,12 +5,10 @@ import {
   ChevronRight,
   MoreHorizontal,
   LogOut,
-  MessageSquarePlus,
   X,
 } from "lucide-react";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
-import { FeedbackModal } from "@/components/feedback/FeedbackModal";
 import { Avatar } from "@/components/ui/Avatar";
 import {
   Drawer,
@@ -32,7 +30,6 @@ export function MobileBottomNav() {
   const pathname = usePathname();
   const { user, logout } = useAuth();
   const [moreOpen, setMoreOpen] = useState(false);
-  const [feedbackOpen, setFeedbackOpen] = useState(false);
   const moreActive = [...mobileMoreItems, ...mobileMoreAccountItems].some(
     (item) => isNavigationItemActive(pathname, item.href),
   );
@@ -151,9 +148,9 @@ export function MobileBottomNav() {
             </nav>
             <div className="mt-4 border-t border-outline-variant pt-3">
               <p className="px-3 pb-2 font-label-caps text-label-caps text-on-surface-variant">
-                CUENTA Y AYUDA
+                CUENTA
               </p>
-              <nav aria-label="Cuenta y ayuda" className="grid gap-1">
+              <nav aria-label="Cuenta" className="grid gap-1">
                 {mobileMoreAccountItems.map((item) => {
                   const active = isNavigationItemActive(pathname, item.href);
                   const Icon = item.icon;
@@ -174,21 +171,6 @@ export function MobileBottomNav() {
                     </Link>
                   );
                 })}
-                <button
-                   className="flex min-h-12 w-full items-center gap-3 rounded-md px-3 text-left font-body-md text-body-md text-on-surface hover:bg-surface-container-low"
-                  onClick={() => {
-                    setMoreOpen(false);
-                    setFeedbackOpen(true);
-                  }}
-                  type="button"
-                >
-                  <MessageSquarePlus
-                    aria-hidden="true"
-                    size={19}
-                    strokeWidth={1.8}
-                  />
-                  Feedback
-                </button>
               </nav>
             </div>
             <div className="mt-3 border-t border-outline-variant pt-3">
@@ -207,8 +189,6 @@ export function MobileBottomNav() {
           </div>
         </DrawerContent>
       </Drawer>
-
-      {feedbackOpen && <FeedbackModal onClose={() => setFeedbackOpen(false)} />}
     </>
   );
 }

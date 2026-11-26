@@ -1,10 +1,6 @@
 import {
-  Activity,
-  FileText,
   FolderKanban,
-  Link2,
   ListTodo,
-  MessageSquare,
   Users,
 } from "lucide-react";
 import type { ReactNode } from "react";
@@ -12,11 +8,7 @@ import type { ReactNode } from "react";
 export type ProjectVisibleTab =
   | "overview"
   | "tasks"
-  | "notes"
-  | "activity"
-  | "team"
-  | "chat"
-  | "resources";
+  | "team";
 
 const tabs: Array<{
   id: ProjectVisibleTab;
@@ -25,11 +17,7 @@ const tabs: Array<{
 }> = [
   { id: "overview", label: "Resumen", Icon: FolderKanban },
   { id: "tasks", label: "Tareas", Icon: ListTodo },
-  { id: "notes", label: "Notas", Icon: FileText },
-  { id: "resources", label: "Recursos", Icon: Link2 },
-  { id: "activity", label: "Actividad", Icon: Activity },
   { id: "team", label: "Equipo", Icon: Users },
-  { id: "chat", label: "Conversación", Icon: MessageSquare },
 ];
 
 export function ProjectSectionNav({
