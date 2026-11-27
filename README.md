@@ -1,77 +1,49 @@
-# Nisky
+# IncrementoNisky (MVP)
 
-Organiza tus días, tus tareas, tus hábitos y tus notas desde un solo lugar.
+Evolución incremental hacia un **Producto Mínimo Viable (MVP)** basado en [Nisky](https://github.com/LAS-Technologies/nisky), adaptado a ejecución local y enfocado exclusivamente en las **13 historias de usuario** definidas para el proyecto e integración con el aula virtual del **ITLA**.
 
-Nisky reúne en un solo lugar todo lo que necesitas para organizar tu día a día. Gestiona tus tareas, reserva tiempo en tu Agenda, crea hábitos, toma notas, escribe en tu diario y mantén el foco cuando más lo necesites.
+## Funcionalidades del MVP
 
-## Lo que puedes hacer
+- **Autenticación y Administración (`NISKY-8`, `NISKY-9`, `NISKY-10`):** registro de cuentas con aprovisionamiento automático del proyecto `Personal`, inicio de sesión con correo o `@usuario`, JWT en memoria + refresh token `httpOnly` de 7 días y panel de administración paginado (10 en 10).
+- **Tareas y Recordatorios (`NISKY-11`, `NISKY-12`, `NISKY-13`, `NISKY-25`):** creación, edición, subtareas, filtrado multicriterio (incluyendo responsable y `"Sin asignar"`), paginación de 50 en 50 y recordatorios con validación de fecha futura, repetición y posponer (`America/Santo_Domingo`).
+- **Proyectos colaborativos (`NISKY-15`, `NISKY-16`, `NISKY-17`):** CRUD con límite de 20 proyectos, protección del proyecto `Personal`, invitaciones por correo o `@usuario` con aceptación/rechazo desde `/projects`, asignación de responsables y permisos colaborativos.
+- **Integración ITLA (`NISKY-26`, `NISKY-27`):** conexión cifrada a `aulavirtual.itla.edu.do` (Moodle), proyecto automático `ITLA`, sincronización automática cada 3 horas y botón manual **Sincronizar** en el proyecto con idempotencia y prioridad por cercanía de entrega.
+- **Vista de Inicio "Ver mi día" (`NISKY-24`):** resumen consolidado con bloque o evento activo/próximo, acceso a Pomodoro, lista **Por hacer** (atrasadas, hoy y prioridad alta/urgente sin fecha), hábitos de hoy, capturas rápidas y vista de los próximos 2 días.
 
-* **Tareas:** gestiona tus fechas límite y asígnalas a bloques de la Agenda cuando quieras reservar tiempo para trabajarlas.
-* **Hábitos:** registra tus hábitos diarios y sigue tus rachas de forma sencilla.
-* **Capturas rápidas:** guarda cualquier idea, pendiente o recordatorio en segundos. Más tarde puedes revisarlo y, si lo deseas, convertirlo en una tarea.
-* **Pomodoro:** concéntrate en una tarea con el modo de enfoque y consulta tu historial y estadísticas.
-* **Diario y notas:** escribe en un diario cifrado en el servidor y guarda tus apuntes en una base de conocimiento organizada.
-* **Recordatorios:** recibe avisos dentro de la aplicación y notificaciones push, con opciones para repetir o posponer.
-* **Moodle:** conecta tu cuenta para importar las tareas de tu aula virtual. Se integran como tareas nativas de Nisky para que puedas gestionarlas sin cambiar de aplicación.
+## Stack tecnológico
 
-## Próximamente
+- **Backend:** Bun `1.3.x+`, Express 5, TypeScript estricto, Prisma 7 (`@prisma/adapter-pg`), PostgreSQL 18, Redis 8.
+- **Frontend:** Next.js 16 (App Router), React 19, Tailwind CSS 4, shadcn/ui, TanStack Query.
 
-* **Módulos personalizables:** activa únicamente las funciones que necesites para que la aplicación se adapte a tu forma de trabajar.
-* **Gestión de clientes:** un espacio pensado para freelancers donde podrás administrar clientes, proyectos, mantenimientos, pagos pendientes y generar facturas.
-* **Finanzas:** lleva un control claro de tus ingresos, gastos y cuentas desde un solo lugar.
+## Cómo ejecutarlo en otro equipo (Inicio rápido)
 
-## Stack
-
-**Backend**
-
-* Bun
-* Express 5
-* Prisma 7
-* PostgreSQL
-
-**Frontend**
-
-* Next.js 16 (App Router)
-* React 19
-* Tailwind CSS 4
-* shadcn/ui
-
-**Infraestructura**
-
-* Docker Compose
-* PostgreSQL
-* MinIO
-
-## Estado del proyecto
-
-La primera fase, centrada en la gestión diaria, ya está completada.
-
-El progreso de cada iteración se encuentra en `PROJECT_STATUS.md`, el alcance completo del proyecto en `PROJECT_PLAN.md` y las reglas de desarrollo en `AGENTS.md`.
-
-## Inicio rápido
-
-Levanta los servicios necesarios:
+Consulta la guía completa paso a paso en **[LOCAL_SETUP.md](LOCAL_SETUP.md)**. Resumen rápido:
 
 ```bash
-docker compose up -d
+# 1. Clonar e iniciar PostgreSQL y Redis (Docker Desktop abierto)
+git clone https://github.com/RonniRosario/IncrementoNisky.git
+cd IncrementoNisky
+docker compose up -d postgres redis
 
+# 2. Copiar variables de entorno (ver detalles de secretos en LOCAL_SETUP.md)
+cp apps/backend/.env.example apps/backend/.env
+cp apps/frontend/.env.example apps/frontend/.env
+
+# 3. Terminal 1: Backend (puerto 4000)
 cd apps/backend
 bun install
-bun run db:migrate -- --name init
+bun --bun x prisma generate
+bun --bun x prisma db push
 bun run db:seed
 bun run dev
-```
 
-El backend estará disponible en `http://localhost:4000`.
-
-En otra terminal, inicia el frontend:
-
-```bash
+# 4. Terminal 2: Frontend (puerto 3000)
 cd apps/frontend
 bun install
 bun run dev
+# En Windows/OneDrive, si Turbopack falla: bun x next dev --webpack -p 3000
 ```
 
-El frontend estará disponible en `http://localhost:3000`.
+## Historial de versiones
 
-Para conocer las convenciones y reglas del proyecto, consulta `AGENTS.md`.
+El detalle de cada incremento (`v0.1.0` a `v1.0.1`) y su relación con las historias de usuario está documentado en **[CHANGELOG.md](CHANGELOG.md)**. Para reglas técnicas y convenciones internas, consulta **[AGENTS.md](AGENTS.md)**.
